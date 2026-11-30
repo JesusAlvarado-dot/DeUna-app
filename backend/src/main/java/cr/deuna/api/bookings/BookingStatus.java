@@ -22,10 +22,12 @@ public enum BookingStatus {
   COMPLETED,
   CANCELLED,
   REJECTED,
-  EXPIRED;
+  EXPIRED,
+  /** El cliente no llegó. No genera comisión ni subsidio. */
+  NO_SHOW;
 
   /** Estados que ocupan el espacio sin importar la hora (HELD depende de su vencimiento). */
-  public static final Set<BookingStatus> OCCUPYING = EnumSet.of(PENDING, CONFIRMED, COMPLETED);
+  public static final Set<BookingStatus> OCCUPYING = EnumSet.of(PENDING, CONFIRMED, COMPLETED, NO_SHOW);
 
   public static final Set<BookingStatus> UPCOMING = EnumSet.of(HELD, PENDING, CONFIRMED);
 }

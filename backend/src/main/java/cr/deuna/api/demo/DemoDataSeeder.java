@@ -1,5 +1,8 @@
 package cr.deuna.api.demo;
 
+import cr.deuna.api.billing.CommissionService;
+import cr.deuna.api.billing.Promotion;
+import cr.deuna.api.billing.PromotionRepository;
 import cr.deuna.api.bookings.Booking;
 import cr.deuna.api.bookings.BookingRepository;
 import cr.deuna.api.bookings.BookingStatus;
@@ -27,6 +30,8 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -60,6 +65,9 @@ class DemoDataSeeder implements ApplicationRunner {
   private final PasswordEncoder passwordEncoder;
   private final TransactionTemplate tx;
   private final DeunaProperties properties;
+  private final PromotionRepository promotions;
+  private final CommissionService commissions;
+  private final JdbcClient jdbc;
   private final Clock clock;
 
   DemoDataSeeder(
@@ -74,6 +82,9 @@ class DemoDataSeeder implements ApplicationRunner {
       PasswordEncoder passwordEncoder,
       TransactionTemplate tx,
       DeunaProperties properties,
+      PromotionRepository promotions,
+      CommissionService commissions,
+      JdbcClient jdbc,
       Clock clock) {
     this.users = users;
     this.businesses = businesses;
@@ -86,6 +97,9 @@ class DemoDataSeeder implements ApplicationRunner {
     this.passwordEncoder = passwordEncoder;
     this.tx = tx;
     this.properties = properties;
+    this.promotions = promotions;
+    this.commissions = commissions;
+    this.jdbc = jdbc;
     this.clock = clock;
   }
 
@@ -282,11 +296,14 @@ class DemoDataSeeder implements ApplicationRunner {
     }
     tx.executeWithoutResult(status -> seed(passwordEncoder.encode(password)));
     log.info(
-        "Datos de demostración cargados: {} barberías ficticias. Cliente: cliente{}  Dueño: dueno.la-esquina{}",
+        "Datos de demostración cargados: {} barberías ficticias. Cliente: cliente{}  Dueño: dueno.la-esquina{}  Admin: admin{}",
         SHOPS.size(),
+        DEMO_DOMAIN,
         DEMO_DOMAIN,
         DEMO_DOMAIN);
   }
+
+  static final UUID LAUNCH_PROMOTION = UUID.fromString("6f1c2a3e-0000-4000-8000-000000000001");
 
   private void seed(String passwordHash) {
     Instant now = clock.instant();
@@ -314,6 +331,11 @@ class DemoDataSeeder implements ApplicationRunner {
                   now)));
     }
 
+    verified(
+        new User(
+            "admin" + DEMO_DOMAIN, passwordHash, "Administración DEUNA", null, Role.ADMIN, now));
+
+    List<UUID> businessIds = new ArrayList<>();
     for (int shopIndex = 0; shopIndex < SHOPS.size(); shopIndex++) {
       ShopSeed shop = SHOPS.get(shopIndex);
       User owner =
@@ -346,6 +368,7 @@ class DemoDataSeeder implements ApplicationRunner {
           shop.lat(),
           shop.lng());
       business = businesses.save(business);
+      businessIds.add(business.getId());
 
       List<BusinessHours> week = new ArrayList<>();
       for (int day = 1; day <= 5; day++) {
@@ -408,6 +431,40 @@ class DemoDataSeeder implements ApplicationRunner {
                 now));
       }
     }
+    seedPromotionAndCommissions(businessIds, today, now);
+  }
+
+  /**
+   * Promoción de lanzamiento activa desde hace un mes, con las 5 primeras barberías como
+   * fundadoras, y comisiones liquidadas para el historial (en orden, como habría pasado).
+   */
+  private void seedPromotionAndCommissions(List<UUID> businessIds, LocalDate today, Instant now) {
+    Promotion launch = promotions.findById(LAUNCH_PROMOTION).orElseThrow();
+    launch.update(
+        new Promotion.Terms(
+            launch.getName(),
+            true,
+            today.minusDays(30),
+            today.plusDays(60),
+            launch.getMaxBusinesses(),
+            launch.getMaxPerBusinessMonth(),
+            launch.getMaxPerMonth(),
+            launch.getMaxTotal(),
+            launch.getSubsidyBudgetCrc(),
+            launch.getLaunchBudgetCrc()),
+        now);
+    promotions.flush();
+    for (UUID id : businessIds.subList(0, Math.min(5, businessIds.size()))) {
+      jdbc.sql("INSERT INTO promotion_businesses (promotion_id, business_id) VALUES (:p, :b)")
+          .param("p", LAUNCH_PROMOTION)
+          .param("b", id)
+          .update();
+    }
+    bookings.flush();
+    bookings.findAll().stream()
+        .filter(b -> b.getStatus() == BookingStatus.COMPLETED)
+        .sorted(java.util.Comparator.comparing(Booking::getStartsAt))
+        .forEach(commissions::settle);
   }
 
   /** Citas completadas en las últimas semanas, cada una con su reseña verificada. */

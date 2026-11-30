@@ -1,5 +1,6 @@
 package cr.deuna.api.owner;
 
+import cr.deuna.api.billing.CommissionService;
 import cr.deuna.api.bookings.Booking;
 import cr.deuna.api.bookings.BookingRepository;
 import cr.deuna.api.bookings.BookingStatus;
@@ -18,7 +19,6 @@ import cr.deuna.api.config.TimeConfig;
 import cr.deuna.api.storage.ImageStorage;
 import cr.deuna.api.storage.ImageValidator;
 import cr.deuna.api.shared.ApiException;
-import cr.deuna.api.shared.Money;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -51,6 +51,7 @@ public class OwnerService {
   private final BusinessPhotoRepository photos;
   private final ImageStorage imageStorage;
   private final DeunaProperties properties;
+  private final CommissionService commissions;
   private final Clock clock;
 
   public OwnerService(
@@ -63,6 +64,7 @@ public class OwnerService {
       BusinessPhotoRepository photos,
       ImageStorage imageStorage,
       DeunaProperties properties,
+      CommissionService commissions,
       Clock clock) {
     this.businesses = businesses;
     this.hours = hours;
@@ -73,6 +75,7 @@ public class OwnerService {
     this.photos = photos;
     this.imageStorage = imageStorage;
     this.properties = properties;
+    this.commissions = commissions;
     this.clock = clock;
   }
 
@@ -294,7 +297,8 @@ public class OwnerService {
     ACCEPT,
     REJECT,
     COMPLETE,
-    CANCEL
+    CANCEL,
+    NO_SHOW
   }
 
   @Transactional
@@ -314,8 +318,12 @@ public class OwnerService {
     switch (action) {
       case ACCEPT -> booking.accept(now);
       case REJECT -> booking.reject(now);
-      case COMPLETE -> booking.complete(now);
+      case COMPLETE -> {
+        booking.complete(now);
+        commissions.settle(booking);
+      }
       case CANCEL -> booking.cancel(now);
+      case NO_SHOW -> booking.markNoShow(now);
     }
     log.info("Reserva {} → {} por el negocio {}", bookingId, booking.getStatus(), business.getId());
     return booking;
@@ -323,6 +331,10 @@ public class OwnerService {
 
   // ---------- Estadísticas ----------
 
+  /**
+   * Indicadores del panel. {@code monthCommissionCrc} es lo que el negocio le debe a DEUNA
+   * (comisión menos subsidio); {@code monthSubsidyCrc} es lo que cubrió la promoción.
+   */
   public record Stats(
       long todayBookings,
       long pendingRequests,
@@ -331,6 +343,9 @@ public class OwnerService {
       long monthRevenueCrc,
       int commissionBasisPoints,
       long monthCommissionCrc,
+      long monthSubsidized,
+      long monthSubsidyCrc,
+      long monthNoShows,
       Double ratingAverage,
       int ratingCount) {}
 
@@ -348,9 +363,21 @@ public class OwnerService {
 
     var live = EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.COMPLETED);
     long revenue = bookings.completedRevenue(id, monthStart, nextMonth);
-    int commissionBp =
-        jdbc.sql("SELECT commission_bp FROM platform_settings WHERE id = 1")
-            .query(Integer.class)
+    int commissionBp = commissions.commissionBasisPoints();
+    long[] billing =
+        jdbc.sql(
+                """
+                SELECT coalesce(sum(coalesce(commission_crc, 0) - subsidy_crc), 0) AS owed,
+                       count(*) FILTER (WHERE subsidized) AS subsidized,
+                       coalesce(sum(subsidy_crc), 0) AS subsidy
+                FROM bookings
+                WHERE business_id = :b AND status = 'COMPLETED'
+                  AND starts_at >= :from AND starts_at < :to
+                """)
+            .param("b", id)
+            .param("from", java.sql.Timestamp.from(monthStart))
+            .param("to", java.sql.Timestamp.from(nextMonth))
+            .query((rs, i) -> new long[] {rs.getLong("owed"), rs.getLong("subsidized"), rs.getLong("subsidy")})
             .single();
     return new Stats(
         bookings.countInRange(id, live, todayStart, tomorrow),
@@ -362,7 +389,10 @@ public class OwnerService {
         bookings.countInRange(id, EnumSet.of(BookingStatus.COMPLETED), monthStart, nextMonth),
         revenue,
         commissionBp,
-        Money.percentOf(revenue, commissionBp),
+        billing[0],
+        billing[1],
+        billing[2],
+        bookings.countInRange(id, EnumSet.of(BookingStatus.NO_SHOW), monthStart, nextMonth),
         business.ratingAverage(),
         business.getRatingCount());
   }

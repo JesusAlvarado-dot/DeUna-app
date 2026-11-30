@@ -68,6 +68,33 @@ public class Booking {
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 
+  @Column(name = "completed_at")
+  private Instant completedAt;
+
+  @Column(name = "commission_bp")
+  private Integer commissionBp;
+
+  @Column(name = "commission_crc")
+  private Long commissionCrc;
+
+  @Column(nullable = false)
+  private boolean subsidized;
+
+  @Column(name = "subsidy_crc", nullable = false)
+  private long subsidyCrc;
+
+  @Column(name = "promotion_id")
+  private UUID promotionId;
+
+  @Column(name = "attendance_confirmed_at")
+  private Instant attendanceConfirmedAt;
+
+  @Column(name = "reminder_day_sent_at")
+  private Instant reminderDaySentAt;
+
+  @Column(name = "reminder_soon_sent_at")
+  private Instant reminderSoonSentAt;
+
   protected Booking() {}
 
   private Booking(
@@ -143,7 +170,7 @@ public class Booking {
     if (status == BookingStatus.HELD) {
       throw new IllegalArgumentException("Use hold() para retenciones");
     }
-    return new Booking(
+    Booking booking = new Booking(
         businessId,
         staffId,
         serviceId,
@@ -156,6 +183,10 @@ public class Booking {
         status,
         null,
         now);
+    if (status == BookingStatus.COMPLETED) {
+      booking.completedAt = booking.endsAt;
+    }
+    return booking;
   }
 
   public boolean isHoldActive(Instant now) {
@@ -209,7 +240,55 @@ public class Booking {
       throw ApiException.conflict(
           "TOO_EARLY", "Solo se puede completar una cita que ya empezó.");
     }
+    this.completedAt = now;
     transition(BookingStatus.COMPLETED, now);
+  }
+
+  /**
+   * Fija la comisión de una cita completada (una sola vez). Si está subsidiada, DEUNA cubre la
+   * comisión: el negocio recibe el 100 % y {@code subsidyCrc} es lo que pone la promoción.
+   */
+  public void settleCommission(int basisPoints, long commission, UUID promotionId, boolean covered) {
+    if (status != BookingStatus.COMPLETED) {
+      throw new IllegalStateException("Solo se liquida una cita completada");
+    }
+    if (commissionCrc != null) {
+      return;
+    }
+    this.commissionBp = basisPoints;
+    this.commissionCrc = commission;
+    this.subsidized = covered;
+    this.subsidyCrc = covered ? commission : 0;
+    this.promotionId = covered ? promotionId : null;
+  }
+
+  /** El cliente no llegó. Solo para citas confirmadas que ya empezaron. No genera comisión. */
+  public void markNoShow(Instant now) {
+    requireStatus(BookingStatus.CONFIRMED, "marcar como ausencia");
+    if (now.isBefore(startsAt)) {
+      throw ApiException.conflict("TOO_EARLY", "Esperá a la hora de la cita para marcar la ausencia.");
+    }
+    transition(BookingStatus.NO_SHOW, now);
+  }
+
+  /** El cliente confirma que va a llegar (desde el recordatorio). */
+  public void confirmAttendance(Instant now) {
+    if (status != BookingStatus.CONFIRMED && status != BookingStatus.PENDING) {
+      throw invalidTransition("confirmar la asistencia de");
+    }
+    if (!now.isBefore(startsAt)) {
+      throw ApiException.conflict("TOO_LATE", "La cita ya empezó.");
+    }
+    this.attendanceConfirmedAt = now;
+    this.updatedAt = now;
+  }
+
+  public void markReminderDaySent(Instant now) {
+    this.reminderDaySentAt = now;
+  }
+
+  public void markReminderSoonSent(Instant now) {
+    this.reminderSoonSentAt = now;
   }
 
   /** Cancelación de una cita futura (cliente o negocio). */
@@ -298,6 +377,38 @@ public class Booking {
 
   public String getNotes() {
     return notes;
+  }
+
+  public Instant getCompletedAt() {
+    return completedAt;
+  }
+
+  public Long getCommissionCrc() {
+    return commissionCrc;
+  }
+
+  public Integer getCommissionBp() {
+    return commissionBp;
+  }
+
+  public boolean isSubsidized() {
+    return subsidized;
+  }
+
+  public long getSubsidyCrc() {
+    return subsidyCrc;
+  }
+
+  public Instant getAttendanceConfirmedAt() {
+    return attendanceConfirmedAt;
+  }
+
+  public Instant getReminderDaySentAt() {
+    return reminderDaySentAt;
+  }
+
+  public Instant getReminderSoonSentAt() {
+    return reminderSoonSentAt;
   }
 
   public Instant getCreatedAt() {

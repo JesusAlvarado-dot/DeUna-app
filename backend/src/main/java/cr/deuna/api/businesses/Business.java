@@ -114,6 +114,21 @@ public class Business {
     this.longitude = longitude;
   }
 
+  /** DEUNA aprueba el negocio: aparece en las búsquedas. */
+  public void approve() {
+    this.status = BusinessStatus.ACTIVE;
+  }
+
+  /** DEUNA suspende el negocio: deja de aparecer y no recibe reservas nuevas. */
+  public void suspend() {
+    this.status = BusinessStatus.SUSPENDED;
+  }
+
+  /** Negocio recién creado por un administrador: queda pendiente hasta aprobarlo. */
+  public void markPending() {
+    this.status = BusinessStatus.PENDING;
+  }
+
   public boolean isVisible() {
     return deletedAt == null && status == BusinessStatus.ACTIVE;
   }
