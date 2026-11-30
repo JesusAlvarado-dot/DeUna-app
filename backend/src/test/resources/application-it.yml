@@ -1,0 +1,11 @@
+# Perfil "it": pruebas de integración contra un PostgreSQL 17 embebido y desechable.
+spring:
+  datasource:
+    password: ""
+
+deuna:
+  security:
+    allow-ephemeral-jwt-secret: true
+  embedded-db:
+    enabled: true
+    persistent: false

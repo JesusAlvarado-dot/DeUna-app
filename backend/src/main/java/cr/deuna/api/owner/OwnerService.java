@@ -1,0 +1,342 @@
+package cr.deuna.api.owner;
+
+import cr.deuna.api.bookings.Booking;
+import cr.deuna.api.bookings.BookingRepository;
+import cr.deuna.api.bookings.BookingStatus;
+import cr.deuna.api.businesses.Business;
+import cr.deuna.api.businesses.BusinessHours;
+import cr.deuna.api.businesses.BusinessHoursRepository;
+import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.businesses.ServiceOffering;
+import cr.deuna.api.businesses.ServiceOfferingRepository;
+import cr.deuna.api.businesses.StaffMember;
+import cr.deuna.api.businesses.StaffRepository;
+import cr.deuna.api.config.TimeConfig;
+import cr.deuna.api.shared.ApiException;
+import cr.deuna.api.shared.Money;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Operaciones del panel del negocio. Todo parte de {@link #requireBusiness(UUID)}: el dueño
+ * solo llega a su propio establecimiento, y cada recurso se verifica contra ese negocio.
+ */
+@Service
+public class OwnerService {
+
+  private static final Logger log = LoggerFactory.getLogger(OwnerService.class);
+
+  private final BusinessRepository businesses;
+  private final BusinessHoursRepository hours;
+  private final ServiceOfferingRepository services;
+  private final StaffRepository staff;
+  private final BookingRepository bookings;
+  private final JdbcClient jdbc;
+  private final Clock clock;
+
+  public OwnerService(
+      BusinessRepository businesses,
+      BusinessHoursRepository hours,
+      ServiceOfferingRepository services,
+      StaffRepository staff,
+      BookingRepository bookings,
+      JdbcClient jdbc,
+      Clock clock) {
+    this.businesses = businesses;
+    this.hours = hours;
+    this.services = services;
+    this.staff = staff;
+    this.bookings = bookings;
+    this.jdbc = jdbc;
+    this.clock = clock;
+  }
+
+  public Business requireBusiness(UUID ownerId) {
+    return businesses
+        .findFirstByOwnerIdAndDeletedAtIsNullOrderByCreatedAtAsc(ownerId)
+        .orElseThrow(
+            () -> ApiException.notFound("Un establecimiento asociado a tu cuenta"));
+  }
+
+  // ---------- Datos del negocio y horario ----------
+
+  public record BusinessInfo(
+      String name,
+      String description,
+      String phone,
+      String address,
+      String district,
+      String canton,
+      String province,
+      double latitude,
+      double longitude) {}
+
+  @Transactional
+  public Business updateInfo(UUID ownerId, BusinessInfo info) {
+    Business business = requireBusiness(ownerId);
+    business.updateInfo(
+        info.name(),
+        info.description(),
+        info.phone(),
+        info.address(),
+        info.district(),
+        info.canton(),
+        info.province(),
+        info.latitude(),
+        info.longitude());
+    return business;
+  }
+
+  public record DayHours(int dayOfWeek, int openMinute, int closeMinute) {}
+
+  /** Reemplaza el horario semanal. Los días que no vienen quedan cerrados. */
+  @Transactional
+  public List<BusinessHours> replaceHours(UUID ownerId, List<DayHours> days) {
+    Business business = requireBusiness(ownerId);
+    Set<Integer> seen = new HashSet<>();
+    for (DayHours day : days) {
+      if (day.dayOfWeek() < 1 || day.dayOfWeek() > 7 || !seen.add(day.dayOfWeek())) {
+        throw ApiException.badRequest("BAD_HOURS", "Cada día (1 a 7) puede aparecer una sola vez.");
+      }
+      if (day.openMinute() < 0 || day.closeMinute() > 1440 || day.closeMinute() <= day.openMinute()) {
+        throw ApiException.badRequest(
+            "BAD_HOURS", "La hora de cierre debe ser posterior a la de apertura.");
+      }
+    }
+    hours.deleteAllForBusiness(business.getId());
+    List<BusinessHours> saved =
+        days.stream()
+            .map(
+                d ->
+                    new BusinessHours(
+                        business.getId(), d.dayOfWeek(), d.openMinute(), d.closeMinute()))
+            .toList();
+    return hours.saveAll(saved);
+  }
+
+  public List<BusinessHours> hoursOf(UUID businessId) {
+    return hours.findByBusinessIdOrderByDayOfWeekAsc(businessId);
+  }
+
+  // ---------- Servicios ----------
+
+  public record ServiceInput(
+      String name, String description, int durationMinutes, long priceCrc, boolean active) {}
+
+  public List<ServiceOffering> servicesOf(UUID businessId) {
+    return services.findByBusinessIdAndDeletedAtIsNullOrderByPositionAscNameAsc(businessId);
+  }
+
+  @Transactional
+  public ServiceOffering createService(UUID ownerId, ServiceInput input) {
+    Business business = requireBusiness(ownerId);
+    int position = (int) services.countByBusinessIdAndDeletedAtIsNull(business.getId());
+    var service =
+        new ServiceOffering(
+            business.getId(),
+            input.name(),
+            input.description(),
+            input.durationMinutes(),
+            input.priceCrc(),
+            position,
+            clock.instant());
+    service.update(
+        input.name(), input.description(), input.durationMinutes(), input.priceCrc(), input.active());
+    return services.save(service);
+  }
+
+  @Transactional
+  public ServiceOffering updateService(UUID ownerId, UUID serviceId, ServiceInput input) {
+    ServiceOffering service = requireOwnService(ownerId, serviceId);
+    service.update(
+        input.name(), input.description(), input.durationMinutes(), input.priceCrc(), input.active());
+    return service;
+  }
+
+  @Transactional
+  public void deleteService(UUID ownerId, UUID serviceId) {
+    requireOwnService(ownerId, serviceId).delete(clock.instant());
+  }
+
+  // ---------- Personal ----------
+
+  public record StaffInput(String displayName, String specialty, String bio, boolean active) {}
+
+  public List<StaffMember> staffOf(UUID businessId) {
+    return staff.findByBusinessIdAndDeletedAtIsNullOrderByPositionAscDisplayNameAsc(businessId);
+  }
+
+  @Transactional
+  public StaffMember createStaff(UUID ownerId, StaffInput input) {
+    Business business = requireBusiness(ownerId);
+    int position = (int) staff.countByBusinessIdAndDeletedAtIsNull(business.getId());
+    var member =
+        new StaffMember(
+            business.getId(),
+            input.displayName(),
+            input.specialty(),
+            input.bio(),
+            position,
+            clock.instant());
+    member.update(input.displayName(), input.specialty(), input.bio(), input.active());
+    return staff.save(member);
+  }
+
+  @Transactional
+  public StaffMember updateStaff(UUID ownerId, UUID staffId, StaffInput input) {
+    StaffMember member = requireOwnStaff(ownerId, staffId);
+    member.update(input.displayName(), input.specialty(), input.bio(), input.active());
+    return member;
+  }
+
+  @Transactional
+  public void deleteStaff(UUID ownerId, UUID staffId) {
+    requireOwnStaff(ownerId, staffId).delete(clock.instant());
+  }
+
+  // ---------- Reservas ----------
+
+  /** Agenda de un día (hora de Costa Rica), sin las retenciones vencidas. */
+  @Transactional(readOnly = true)
+  public List<Booking> bookingsOn(UUID ownerId, LocalDate date) {
+    Business business = requireBusiness(ownerId);
+    Instant from = date.atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+    Instant to = date.plusDays(1).atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+    Instant now = clock.instant();
+    return bookings
+        .findByBusinessIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
+            business.getId(), from, to)
+        .stream()
+        .filter(b -> b.getStatus() != BookingStatus.EXPIRED)
+        .filter(b -> b.getStatus() != BookingStatus.HELD || b.isHoldActive(now))
+        .toList();
+  }
+
+  /** Solicitudes que esperan respuesta del negocio (de hoy en adelante). */
+  @Transactional(readOnly = true)
+  public List<Booking> pending(UUID ownerId) {
+    Business business = requireBusiness(ownerId);
+    Instant todayStart =
+        LocalDate.now(clock.withZone(TimeConfig.COSTA_RICA))
+            .atStartOfDay(TimeConfig.COSTA_RICA)
+            .toInstant();
+    return bookings.findByBusinessIdAndStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
+        business.getId(), BookingStatus.PENDING, todayStart);
+  }
+
+  public enum BookingAction {
+    ACCEPT,
+    REJECT,
+    COMPLETE,
+    CANCEL
+  }
+
+  @Transactional
+  public Booking act(UUID ownerId, UUID bookingId, BookingAction action) {
+    Business business = requireBusiness(ownerId);
+    Booking booking =
+        bookings.findById(bookingId).orElseThrow(() -> ApiException.notFound("La reserva"));
+    if (!booking.getBusinessId().equals(business.getId())) {
+      log.warn(
+          "Acceso denegado: dueño {} intentó {} la reserva {} de otro negocio",
+          ownerId,
+          action,
+          bookingId);
+      throw ApiException.forbidden();
+    }
+    Instant now = clock.instant();
+    switch (action) {
+      case ACCEPT -> booking.accept(now);
+      case REJECT -> booking.reject(now);
+      case COMPLETE -> booking.complete(now);
+      case CANCEL -> booking.cancel(now);
+    }
+    log.info("Reserva {} → {} por el negocio {}", bookingId, booking.getStatus(), business.getId());
+    return booking;
+  }
+
+  // ---------- Estadísticas ----------
+
+  public record Stats(
+      long todayBookings,
+      long pendingRequests,
+      long next7DaysBookings,
+      long monthCompleted,
+      long monthRevenueCrc,
+      int commissionBasisPoints,
+      long monthCommissionCrc,
+      Double ratingAverage,
+      int ratingCount) {}
+
+  @Transactional(readOnly = true)
+  public Stats stats(UUID ownerId) {
+    Business business = requireBusiness(ownerId);
+    UUID id = business.getId();
+    LocalDate today = LocalDate.now(clock.withZone(TimeConfig.COSTA_RICA));
+    Instant todayStart = today.atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+    Instant tomorrow = today.plusDays(1).atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+    Instant in7Days = today.plusDays(7).atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+    Instant monthStart = today.withDayOfMonth(1).atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+    Instant nextMonth =
+        today.withDayOfMonth(1).plusMonths(1).atStartOfDay(TimeConfig.COSTA_RICA).toInstant();
+
+    var live = EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.COMPLETED);
+    long revenue = bookings.completedRevenue(id, monthStart, nextMonth);
+    int commissionBp =
+        jdbc.sql("SELECT commission_bp FROM platform_settings WHERE id = 1")
+            .query(Integer.class)
+            .single();
+    return new Stats(
+        bookings.countInRange(id, live, todayStart, tomorrow),
+        bookings
+            .findByBusinessIdAndStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
+                id, BookingStatus.PENDING, todayStart)
+            .size(),
+        bookings.countInRange(id, live, todayStart, in7Days),
+        bookings.countInRange(id, EnumSet.of(BookingStatus.COMPLETED), monthStart, nextMonth),
+        revenue,
+        commissionBp,
+        Money.percentOf(revenue, commissionBp),
+        business.ratingAverage(),
+        business.getRatingCount());
+  }
+
+  private ServiceOffering requireOwnService(UUID ownerId, UUID serviceId) {
+    Business business = requireBusiness(ownerId);
+    ServiceOffering service =
+        services
+            .findById(serviceId)
+            .filter(s -> s.getDeletedAt() == null)
+            .orElseThrow(() -> ApiException.notFound("El servicio"));
+    if (!service.getBusinessId().equals(business.getId())) {
+      log.warn("Acceso denegado: dueño {} intentó tocar el servicio {}", ownerId, serviceId);
+      throw ApiException.forbidden();
+    }
+    return service;
+  }
+
+  private StaffMember requireOwnStaff(UUID ownerId, UUID staffId) {
+    Business business = requireBusiness(ownerId);
+    StaffMember member =
+        staff
+            .findById(staffId)
+            .filter(s -> s.getDeletedAt() == null)
+            .orElseThrow(() -> ApiException.notFound("El barbero"));
+    if (!member.getBusinessId().equals(business.getId())) {
+      log.warn("Acceso denegado: dueño {} intentó tocar al barbero {}", ownerId, staffId);
+      throw ApiException.forbidden();
+    }
+    return member;
+  }
+}

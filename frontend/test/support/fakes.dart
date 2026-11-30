@@ -1,0 +1,167 @@
+import 'package:deuna/core/models/models.dart';
+import 'package:deuna/core/network/api_client.dart';
+import 'package:deuna/core/network/deuna_api.dart';
+import 'package:deuna/features/auth/application/session_controller.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+/// Datos de prueba con la misma forma que devuelve la API.
+Json businessJson() => {
+  'id': 'b1',
+  'name': 'Barbería de Prueba',
+  'categorySlug': 'barberia',
+  'description': 'Una barbería para pruebas.',
+  'phone': '2222-0000',
+  'address': 'Calle 1',
+  'district': 'Escalante',
+  'canton': 'San José',
+  'province': 'San José',
+  'latitude': 9.93,
+  'longitude': -84.06,
+  'ratingAverage': 4.5,
+  'ratingCount': 2,
+  'accentHue': 12,
+  'openNow': true,
+  'photos': [
+    {'id': 'p1', 'url': null, 'caption': 'Fachada'},
+  ],
+  'hours': [
+    for (var d = 1; d <= 7; d++) {'dayOfWeek': d, 'openMinute': 540, 'closeMinute': 1140},
+  ],
+  'services': [
+    {
+      'id': 's1',
+      'name': 'Corte clásico',
+      'description': null,
+      'durationMinutes': 30,
+      'priceCrc': 4000,
+    },
+    {
+      'id': 's2',
+      'name': 'Corte + barba',
+      'description': null,
+      'durationMinutes': 60,
+      'priceCrc': 6500,
+    },
+  ],
+  'staff': [
+    {
+      'id': 'k1',
+      'displayName': 'Kevin Mora',
+      'specialty': 'Fades',
+      'bio': null,
+      'ratingAverage': 4.8,
+      'ratingCount': 5,
+    },
+    {
+      'id': 'k2',
+      'displayName': 'Daniela Vega',
+      'specialty': 'Clásicos',
+      'bio': null,
+      'ratingAverage': null,
+      'ratingCount': 0,
+    },
+  ],
+  'recentReviews': <Json>[],
+};
+
+Json bookingJson({required String status, required DateTime serverTime, DateTime? holdExpiresAt}) =>
+    {
+      'id': 'r1',
+      'status': status,
+      'businessId': 'b1',
+      'businessName': 'Barbería de Prueba',
+      'businessAddress': 'Calle 1',
+      'accentHue': 12,
+      'staffId': 'k1',
+      'staffName': 'Kevin Mora',
+      'serviceId': 's1',
+      'serviceName': 'Corte clásico',
+      'priceCrc': 4000,
+      'durationMinutes': 30,
+      'startsAt': serverTime.add(const Duration(hours: 3)).toIso8601String(),
+      'endsAt': serverTime.add(const Duration(hours: 3, minutes: 30)).toIso8601String(),
+      'holdExpiresAt': holdExpiresAt?.toIso8601String(),
+      'notes': null,
+      'canCancel': status == 'PENDING',
+      'canReview': false,
+      'reviewed': false,
+      'serverTime': serverTime.toIso8601String(),
+    };
+
+/// API falsa: responde en memoria y registra lo que se le pide.
+class FakeDeunaApi extends DeunaApi {
+  FakeDeunaApi() : super(Dio());
+
+  final calls = <String>[];
+  DateTime now = DateTime.utc(2030, 1, 7, 14);
+  String bookingStatus = 'HELD';
+
+  /// Tiempo que le queda a la retención según el servidor (negativo = ya venció).
+  Duration holdLeft = const Duration(minutes: 10);
+
+  @override
+  Future<AppInfo> appInfo() async =>
+      const AppInfo(demoMode: true, holdMinutes: 10, maxDaysAhead: 30);
+
+  @override
+  Future<List<Category>> categories() async => const [];
+
+  @override
+  Future<BusinessDetail> business(String id) async => BusinessDetail.fromJson(businessJson());
+
+  @override
+  Future<Availability> availability({
+    required String businessId,
+    required String serviceId,
+    required DateTime date,
+    String? staffId,
+  }) async {
+    calls.add('availability:$serviceId:${staffId ?? 'any'}');
+    final start = DateTime.utc(date.year, date.month, date.day, 15); // 9:00 en Costa Rica
+    return Availability(
+      open: true,
+      slots: [
+        for (var i = 0; i < 3; i++)
+          Slot(
+            startsAt: start.add(Duration(minutes: 30 * i)),
+            endsAt: start.add(Duration(minutes: 30 * i + 30)),
+            time: '',
+            staffIds: staffId == null ? const ['k1', 'k2'] : [staffId],
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<Booking> booking(String id) async => Booking.fromJson(
+    bookingJson(
+      status: bookingStatus,
+      serverTime: now,
+      holdExpiresAt: bookingStatus == 'HELD' ? now.add(holdLeft) : null,
+    ),
+  );
+
+  @override
+  Future<Booking> confirm(String id, String? notes) async {
+    calls.add('confirm:$id:${notes ?? ''}');
+    bookingStatus = 'PENDING';
+    return booking(id);
+  }
+
+  @override
+  Future<void> releaseHold(String id) async => calls.add('release:$id');
+
+  @override
+  Future<List<Booking>> myBookings() async => const [];
+
+  @override
+  Future<List<String>> favoriteIds() async => const [];
+}
+
+/// Overrides comunes: API falsa y token en memoria (sin sesión guardada).
+List<Override> testOverrides(FakeDeunaApi api) => [
+  deunaApiProvider.overrideWithValue(api),
+  tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+  authTokenHolderProvider.overrideWithValue(AuthTokenHolder()),
+];

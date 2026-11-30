@@ -1,0 +1,18 @@
+# Secretos y configuración local (los *.example sí se versionan)
+.env
+.env.*
+!.env.example
+*.local
+
+# IDEs
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Los ignorados específicos de cada parte viven en frontend/.gitignore y backend/.gitignore

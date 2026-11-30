@@ -1,0 +1,24 @@
+# Perfil "demo": PostgreSQL 17 embebido + datos ficticios. No requiere instalar nada.
+#   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
+# Los datos se guardan en backend/.demo-db (ignorado por git); borrar esa carpeta los reinicia.
+spring:
+  datasource:
+    # No se usa: la base embebida define su propio DataSource.
+    password: ""
+
+deuna:
+  security:
+    allow-ephemeral-jwt-secret: true
+  demo:
+    enabled: true
+    # Contraseña de las cuentas ficticias de demostración (solo existen en este perfil).
+    password: ${DEUNA_DEMO_PASSWORD:DeunaDemo2026}
+  embedded-db:
+    enabled: true
+    port: 54329
+    data-dir: .demo-db
+    persistent: true
+
+logging:
+  level:
+    cr.deuna: DEBUG

@@ -1,0 +1,35 @@
+# CLAUDE.md — DEUNA
+
+## Qué es
+Marketplace costarricense de servicios con reserva de citas (arranca con barberías).
+Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.md`.
+
+## Estructura
+- `/frontend` — Flutter (web, Android, iOS). Riverpod 3 + go_router + dio. Feature-first:
+  `lib/features/<feature>/{application,presentation}`; API, modelos, tema y componentes en `lib/core`.
+  Todo endpoint nuevo va en `core/network/deuna_api.dart` y su modelo en `core/models/models.dart`.
+- `/backend` — Spring Boot 4.1, Java 21, Maven wrapper (`mvnw`, no hay Maven global).
+  Un paquete por módulo de negocio bajo `cr.deuna.api.<modulo>` (entidades, repositorios, servicio,
+  controlador). Los controladores solo traducen HTTP; las reglas viven en servicios y entidades.
+  Si un módulo crece, se parte en subpaquetes `api`/`application`/`domain`/`infrastructure`.
+- `/docs` — arquitectura, ADRs (`docs/adr`), guías.
+
+## Comandos
+- Backend: `cd backend; .\mvnw.cmd test` (integración con PostgreSQL embebido, sin Docker); demo: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`.
+- Todo junto: `.\scripts\demo.ps1`.
+- Frontend: `cd frontend; flutter analyze; flutter test; flutter run -d chrome`.
+- Base local: `backend/db/setup-local.sql` (ver `docs/base-de-datos.md`).
+
+## Reglas
+- Nunca credenciales ni API keys en el repo: variables de entorno + `*.example`. `DEUNA_DB_PASSWORD` no tiene valor por defecto a propósito.
+- Esquema solo por migraciones Flyway (`backend/src/main/resources/db/migration`, `V<n>__descripcion.sql`); `ddl-auto=validate`.
+- Dinero: enteros en colones (`long` / `BIGINT`), nunca `double`/`float`; ver ADR-003.
+- Tiempo: inyectar `Clock` (`TimeConfig`), nunca `LocalDateTime.now()`. Se guarda en UTC (`timestamptz`), se muestra en hora de Costa Rica.
+- Geografía: hoy Haversine en SQL sobre latitud/longitud; PostGIS pendiente (ADR-002). Las búsquedas por cercanía van en SQL, no en memoria.
+- Reservas: retención `HELD` de `deuna.booking.hold-minutes` (10); anti-doble-reserva = restricción de exclusión `bookings_no_overlap` en PostgreSQL. Inyectar `Clock` para todo "ahora".
+- Datos de demostración solo en `DemoDataSeeder` (perfil demo), nunca en migraciones ni dentro de la app.
+- Seguridad: API sin estado, JWT, roles `CUSTOMER`, `BUSINESS_OWNER`, `STAFF`, `ADMIN`. La autorización real vive en el servidor; un negocio solo ve lo suyo.
+- Límites de comisiones y promoción son configuración administrable, no constantes en el código.
+- No simular integraciones: lo que no existe se marca como pendiente en `docs/fases.md`.
+- Mobile-first y responsive (móvil, tablet, escritorio). Textos de interfaz en español.
+- Código y comentarios en español; identificadores en inglés. Commits convencionales.
