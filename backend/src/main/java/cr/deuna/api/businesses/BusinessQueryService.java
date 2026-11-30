@@ -98,7 +98,7 @@ public class BusinessQueryService {
   public record HoursItem(int dayOfWeek, int openMinute, int closeMinute) {}
 
   public record ServiceItem(
-      UUID id, String name, String description, int durationMinutes, long priceCrc) {}
+      UUID id, String name, String description, int durationMinutes, long priceCrc, String kind) {}
 
   public record StaffItem(
       UUID id,
@@ -265,7 +265,8 @@ public class BusinessQueryService {
                         s.getName(),
                         s.getDescription(),
                         s.getDurationMinutes(),
-                        s.getPriceCrc()))
+                        s.getPriceCrc(),
+                        s.getKind().name()))
             .toList();
 
     List<PhotoItem> photoItems =

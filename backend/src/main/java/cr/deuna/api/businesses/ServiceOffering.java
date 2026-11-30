@@ -36,6 +36,10 @@ public class ServiceOffering {
   @Column(nullable = false)
   private boolean active;
 
+  @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+  @Column(nullable = false, length = 20)
+  private ServiceKind kind = ServiceKind.OTRO;
+
   @Column(nullable = false)
   private int position;
 
@@ -69,6 +73,14 @@ public class ServiceOffering {
     this.durationMinutes = durationMinutes;
     this.priceCrc = priceCrc;
     this.active = active;
+  }
+
+  public void setKind(ServiceKind kind) {
+    this.kind = kind == null ? ServiceKind.OTRO : kind;
+  }
+
+  public ServiceKind getKind() {
+    return kind;
   }
 
   public void delete(Instant now) {

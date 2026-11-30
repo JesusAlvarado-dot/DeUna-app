@@ -130,6 +130,8 @@ public class BookingController {
       boolean canCancel,
       boolean canReview,
       boolean reviewed,
+      boolean canConfirmAttendance,
+      boolean attendanceConfirmed,
       Instant serverTime) {}
 
   @PostMapping("/bookings/holds")
@@ -164,6 +166,13 @@ public class BookingController {
   @SecurityRequirement(name = "bearer")
   public BookingResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     return toResponses(List.of(bookingService.cancel(CurrentUser.id(jwt), id))).getFirst();
+  }
+
+  /** "Sí voy": el cliente confirma que llega (desde el recordatorio). */
+  @PostMapping("/bookings/{id}/attendance")
+  @SecurityRequirement(name = "bearer")
+  public BookingResponse confirmAttendance(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return toResponses(List.of(bookingService.confirmAttendance(CurrentUser.id(jwt), id))).getFirst();
   }
 
   @GetMapping("/bookings/{id}")
@@ -224,6 +233,10 @@ public class BookingController {
                   b.canBeCancelledBy(now),
                   b.getStatus() == BookingStatus.COMPLETED && !isReviewed,
                   isReviewed,
+                  b.getStatus() == BookingStatus.CONFIRMED
+                      && b.getAttendanceConfirmedAt() == null
+                      && now.isBefore(b.getStartsAt()),
+                  b.getAttendanceConfirmedAt() != null,
                   now);
             })
         .toList();

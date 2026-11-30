@@ -12,6 +12,7 @@ import cr.deuna.api.businesses.BusinessHoursRepository;
 import cr.deuna.api.businesses.BusinessPhoto;
 import cr.deuna.api.businesses.BusinessPhotoRepository;
 import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.businesses.ServiceKind;
 import cr.deuna.api.businesses.ServiceOffering;
 import cr.deuna.api.businesses.ServiceOfferingRepository;
 import cr.deuna.api.businesses.StaffMember;
@@ -120,7 +121,8 @@ class DemoDataSeeder implements ApplicationRunner {
       boolean opensSunday,
       List<String> staffNames) {}
 
-  private record ServiceSeed(String name, String description, int minutes, long basePrice) {}
+  private record ServiceSeed(
+      String name, String description, int minutes, long basePrice, ServiceKind kind) {}
 
   private static final List<ShopSeed> SHOPS =
       List.of(
@@ -241,13 +243,20 @@ class DemoDataSeeder implements ApplicationRunner {
 
   private static final List<ServiceSeed> SERVICES =
       List.of(
-          new ServiceSeed("Corte clásico", "Corte con máquina y tijera, lavado incluido.", 30, 4000),
-          new ServiceSeed("Fade / degradado", "Degradado a la medida, acabado con navaja.", 45, 5000),
-          new ServiceSeed("Corte + barba", "Corte completo y perfilado de barba.", 60, 6500),
-          new ServiceSeed("Perfilado de barba", "Contorno y rebaje de barba.", 30, 3000),
           new ServiceSeed(
-              "Barba con toalla caliente", "Afeitado tradicional con toalla caliente.", 30, 3500),
-          new ServiceSeed("Corte de niño", "Para menores de 12 años.", 30, 3000));
+              "Corte clásico", "Corte con máquina y tijera, lavado incluido.", 30, 4000, ServiceKind.CORTE),
+          new ServiceSeed(
+              "Fade / degradado", "Degradado a la medida, acabado con navaja.", 45, 5000, ServiceKind.FADE),
+          new ServiceSeed(
+              "Corte + barba", "Corte completo y perfilado de barba.", 60, 6500, ServiceKind.CORTE_BARBA),
+          new ServiceSeed("Perfilado de barba", "Contorno y rebaje de barba.", 30, 3000, ServiceKind.BARBA),
+          new ServiceSeed(
+              "Barba con toalla caliente",
+              "Afeitado tradicional con toalla caliente.",
+              30,
+              3500,
+              ServiceKind.BARBA),
+          new ServiceSeed("Corte de niño", "Para menores de 12 años.", 30, 3000, ServiceKind.NINO));
 
   private static final List<String> SPECIALTIES =
       List.of(
@@ -389,10 +398,11 @@ class DemoDataSeeder implements ApplicationRunner {
       for (int s = 0; s < SERVICES.size(); s++) {
         ServiceSeed seed = SERVICES.get(s);
         long price = Math.round(seed.basePrice() * shop.priceFactor() / 500.0) * 500;
-        shopServices.add(
-            services.save(
-                new ServiceOffering(
-                    business.getId(), seed.name(), seed.description(), seed.minutes(), price, s, now)));
+        var offering =
+            new ServiceOffering(
+                business.getId(), seed.name(), seed.description(), seed.minutes(), price, s, now);
+        offering.setKind(seed.kind());
+        shopServices.add(services.save(offering));
       }
 
       List<StaffMember> team = new ArrayList<>();

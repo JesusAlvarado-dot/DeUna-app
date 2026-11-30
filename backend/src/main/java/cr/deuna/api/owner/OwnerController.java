@@ -1,7 +1,9 @@
 package cr.deuna.api.owner;
 
 import cr.deuna.api.bookings.Booking;
+import cr.deuna.api.bookings.BookingRepository;
 import cr.deuna.api.bookings.BookingStatus;
+import cr.deuna.api.businesses.ServiceKind;
 import cr.deuna.api.businesses.Business;
 import cr.deuna.api.businesses.BusinessHours;
 import cr.deuna.api.businesses.BusinessPhotoRepository;
@@ -59,13 +61,19 @@ public class OwnerController {
   private final OwnerService owner;
   private final BusinessPhotoRepository photos;
   private final UserRepository users;
+  private final BookingRepository bookingRepository;
   private final Clock clock;
 
   public OwnerController(
-      OwnerService owner, BusinessPhotoRepository photos, UserRepository users, Clock clock) {
+      OwnerService owner,
+      BusinessPhotoRepository photos,
+      UserRepository users,
+      BookingRepository bookingRepository,
+      Clock clock) {
     this.owner = owner;
     this.photos = photos;
     this.users = users;
+    this.bookingRepository = bookingRepository;
     this.clock = clock;
   }
 
@@ -79,7 +87,8 @@ public class OwnerController {
       String description,
       int durationMinutes,
       long priceCrc,
-      boolean active) {}
+      boolean active,
+      ServiceKind kind) {}
 
   public record StaffDto(
       UUID id, String displayName, String specialty, String bio, boolean active) {}
@@ -129,7 +138,8 @@ public class OwnerController {
       @Min(value = 0, message = "El precio no puede ser negativo.")
           @Max(value = 10_000_000, message = "El precio es demasiado alto.")
           long priceCrc,
-      Boolean active) {}
+      Boolean active,
+      ServiceKind kind) {}
 
   public record StaffBody(
       @NotBlank(message = "El nombre es obligatorio.") @Size(max = 80) String displayName,
@@ -150,7 +160,11 @@ public class OwnerController {
       Instant startsAt,
       Instant endsAt,
       Instant holdExpiresAt,
-      String notes) {}
+      String notes,
+      boolean attendanceConfirmed,
+      long customerNoShows,
+      Long commissionCrc,
+      boolean subsidized) {}
 
   // ---------- Negocio ----------
 
@@ -316,6 +330,13 @@ public class OwnerController {
     Map<UUID, User> customers =
         users.findAllById(customerIds).stream()
             .collect(Collectors.toMap(User::getId, Function.identity()));
+    // Cuántas veces no llegó cada cliente (a cualquier negocio): ayuda a decidir si aceptar.
+    Map<UUID, Long> noShows =
+        customerIds.stream()
+            .collect(
+                Collectors.toMap(
+                    Function.identity(),
+                    id -> bookingRepository.countByCustomerIdAndStatus(id, BookingStatus.NO_SHOW)));
     return list.stream()
         .map(
             b -> {
@@ -333,7 +354,11 @@ public class OwnerController {
                   b.getStartsAt(),
                   b.getEndsAt(),
                   b.getHoldExpiresAt(),
-                  b.getNotes());
+                  b.getNotes(),
+                  b.getAttendanceConfirmedAt() != null,
+                  noShows.getOrDefault(b.getCustomerId(), 0L),
+                  b.getCommissionCrc(),
+                  b.isSubsidized());
             })
         .toList();
   }
@@ -344,7 +369,13 @@ public class OwnerController {
 
   private static ServiceDto toServiceDto(ServiceOffering s) {
     return new ServiceDto(
-        s.getId(), s.getName(), s.getDescription(), s.getDurationMinutes(), s.getPriceCrc(), s.isActive());
+        s.getId(),
+        s.getName(),
+        s.getDescription(),
+        s.getDurationMinutes(),
+        s.getPriceCrc(),
+        s.isActive(),
+        s.getKind());
   }
 
   private static StaffDto toStaffDto(StaffMember s) {
@@ -357,7 +388,8 @@ public class OwnerController {
         body.description(),
         body.durationMinutes(),
         body.priceCrc(),
-        body.active() == null || body.active());
+        body.active() == null || body.active(),
+        body.kind());
   }
 
   private static OwnerService.StaffInput toStaffInput(StaffBody body) {

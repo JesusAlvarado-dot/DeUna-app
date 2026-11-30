@@ -2,6 +2,7 @@ package cr.deuna.api.owner;
 
 import cr.deuna.api.billing.CommissionService;
 import cr.deuna.api.bookings.Booking;
+import cr.deuna.api.bookings.BookingNotifier;
 import cr.deuna.api.bookings.BookingRepository;
 import cr.deuna.api.bookings.BookingStatus;
 import cr.deuna.api.businesses.Business;
@@ -10,6 +11,7 @@ import cr.deuna.api.businesses.BusinessHoursRepository;
 import cr.deuna.api.businesses.BusinessPhoto;
 import cr.deuna.api.businesses.BusinessPhotoRepository;
 import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.businesses.ServiceKind;
 import cr.deuna.api.businesses.ServiceOffering;
 import cr.deuna.api.businesses.ServiceOfferingRepository;
 import cr.deuna.api.businesses.StaffMember;
@@ -52,6 +54,7 @@ public class OwnerService {
   private final ImageStorage imageStorage;
   private final DeunaProperties properties;
   private final CommissionService commissions;
+  private final BookingNotifier notifier;
   private final Clock clock;
 
   public OwnerService(
@@ -65,6 +68,7 @@ public class OwnerService {
       ImageStorage imageStorage,
       DeunaProperties properties,
       CommissionService commissions,
+      BookingNotifier notifier,
       Clock clock) {
     this.businesses = businesses;
     this.hours = hours;
@@ -76,6 +80,7 @@ public class OwnerService {
     this.imageStorage = imageStorage;
     this.properties = properties;
     this.commissions = commissions;
+    this.notifier = notifier;
     this.clock = clock;
   }
 
@@ -190,7 +195,12 @@ public class OwnerService {
   // ---------- Servicios ----------
 
   public record ServiceInput(
-      String name, String description, int durationMinutes, long priceCrc, boolean active) {}
+      String name,
+      String description,
+      int durationMinutes,
+      long priceCrc,
+      boolean active,
+      ServiceKind kind) {}
 
   public List<ServiceOffering> servicesOf(UUID businessId) {
     return services.findByBusinessIdAndDeletedAtIsNullOrderByPositionAscNameAsc(businessId);
@@ -211,6 +221,7 @@ public class OwnerService {
             clock.instant());
     service.update(
         input.name(), input.description(), input.durationMinutes(), input.priceCrc(), input.active());
+    service.setKind(input.kind());
     return services.save(service);
   }
 
@@ -219,6 +230,7 @@ public class OwnerService {
     ServiceOffering service = requireOwnService(ownerId, serviceId);
     service.update(
         input.name(), input.description(), input.durationMinutes(), input.priceCrc(), input.active());
+    service.setKind(input.kind());
     return service;
   }
 
@@ -316,13 +328,22 @@ public class OwnerService {
     }
     Instant now = clock.instant();
     switch (action) {
-      case ACCEPT -> booking.accept(now);
-      case REJECT -> booking.reject(now);
+      case ACCEPT -> {
+        booking.accept(now);
+        notifier.accepted(booking);
+      }
+      case REJECT -> {
+        booking.reject(now);
+        notifier.rejected(booking);
+      }
       case COMPLETE -> {
         booking.complete(now);
         commissions.settle(booking);
       }
-      case CANCEL -> booking.cancel(now);
+      case CANCEL -> {
+        booking.cancel(now);
+        notifier.cancelledByBusiness(booking);
+      }
       case NO_SHOW -> booking.markNoShow(now);
     }
     log.info("Reserva {} → {} por el negocio {}", bookingId, booking.getStatus(), business.getId());

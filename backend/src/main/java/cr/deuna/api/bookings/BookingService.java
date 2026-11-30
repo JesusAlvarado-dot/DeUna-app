@@ -42,6 +42,7 @@ public class BookingService {
   private final AvailabilityService availability;
   private final DeunaProperties.Booking config;
   private final UserRepository users;
+  private final BookingNotifier notifier;
   private final Clock clock;
 
   public BookingService(
@@ -50,6 +51,7 @@ public class BookingService {
       StaffRepository staff,
       AvailabilityService availability,
       UserRepository users,
+      BookingNotifier notifier,
       DeunaProperties properties,
       Clock clock) {
     this.bookings = bookings;
@@ -57,6 +59,7 @@ public class BookingService {
     this.staff = staff;
     this.availability = availability;
     this.users = users;
+    this.notifier = notifier;
     this.config = properties.booking();
     this.clock = clock;
   }
@@ -134,6 +137,16 @@ public class BookingService {
   public Booking confirm(UUID customerId, UUID bookingId, String notes) {
     Booking booking = requireOwnBooking(customerId, bookingId);
     booking.confirm(notes, clock.instant());
+    notifier.requested(booking);
+    return booking;
+  }
+
+  /** "Sí voy": desde el recordatorio. Le da tranquilidad al barbero. */
+  @Transactional
+  public Booking confirmAttendance(UUID customerId, UUID bookingId) {
+    Booking booking = requireOwnBooking(customerId, bookingId);
+    booking.confirmAttendance(clock.instant());
+    notifier.attendanceConfirmed(booking);
     return booking;
   }
 
@@ -148,6 +161,7 @@ public class BookingService {
   public Booking cancel(UUID customerId, UUID bookingId) {
     Booking booking = requireOwnBooking(customerId, bookingId);
     booking.cancel(clock.instant());
+    notifier.cancelledByCustomer(booking);
     return booking;
   }
 

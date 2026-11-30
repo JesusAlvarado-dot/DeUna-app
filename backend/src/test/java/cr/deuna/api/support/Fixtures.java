@@ -4,6 +4,7 @@ import cr.deuna.api.businesses.Business;
 import cr.deuna.api.businesses.BusinessHours;
 import cr.deuna.api.businesses.BusinessHoursRepository;
 import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.businesses.ServiceKind;
 import cr.deuna.api.businesses.ServiceOffering;
 import cr.deuna.api.businesses.ServiceOfferingRepository;
 import cr.deuna.api.businesses.StaffMember;
@@ -69,9 +70,9 @@ public class Fixtures {
               staff.save(new StaffMember(business.getId(), "Barbero Uno", null, null, 0, Instant.EPOCH));
           StaffMember second =
               staff.save(new StaffMember(business.getId(), "Barbero Dos", null, null, 1, Instant.EPOCH));
-          ServiceOffering haircut =
-              services.save(
-                  new ServiceOffering(business.getId(), "Corte clásico", null, 30, 4000, 0, Instant.EPOCH));
+          var corte = new ServiceOffering(business.getId(), "Corte clásico", null, 30, 4000, 0, Instant.EPOCH);
+          corte.setKind(ServiceKind.CORTE);
+          ServiceOffering haircut = services.save(corte);
           return new Shop(owner, business, List.of(first, second), haircut);
         });
   }

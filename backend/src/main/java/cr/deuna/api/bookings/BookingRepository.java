@@ -43,6 +43,21 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
   List<Booking> findByCustomerIdAndStatus(UUID customerId, BookingStatus status);
 
+  @Query(
+      "select b from Booking b where b.status = cr.deuna.api.bookings.BookingStatus.CONFIRMED"
+          + " and b.reminderDaySentAt is null and b.startsAt > :from and b.startsAt <= :to"
+          + " and b.createdAt <= :createdBefore")
+  List<Booking> findDueDayReminders(Instant from, Instant to, Instant createdBefore);
+
+  @Query(
+      "select b from Booking b where b.status = cr.deuna.api.bookings.BookingStatus.CONFIRMED"
+          + " and b.reminderSoonSentAt is null and b.startsAt > :from and b.startsAt <= :to")
+  List<Booking> findDueSoonReminders(Instant from, Instant to);
+
+  long countByCustomerIdAndStatus(UUID customerId, BookingStatus status);
+
+  List<Booking> findByCustomerIdAndStatusOrderByStartsAtDesc(UUID customerId, BookingStatus status);
+
   List<Booking> findByCustomerIdAndStatusNotOrderByStartsAtDesc(
       UUID customerId, BookingStatus excluded);
 
