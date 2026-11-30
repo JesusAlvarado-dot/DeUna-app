@@ -2,14 +2,19 @@ package cr.deuna.api.auth;
 
 import cr.deuna.api.businesses.BusinessRepository;
 import cr.deuna.api.users.User;
+import cr.deuna.api.shared.CurrentUser;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,10 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
   private final AuthService auth;
+  private final AccountService accounts;
   private final BusinessRepository businesses;
 
-  public AuthController(AuthService auth, BusinessRepository businesses) {
+  public AuthController(
+      AuthService auth, AccountService accounts, BusinessRepository businesses) {
     this.auth = auth;
+    this.accounts = accounts;
     this.businesses = businesses;
   }
 
@@ -39,7 +47,20 @@ public class AuthController {
       @NotBlank(message = "El nombre es obligatorio.") @Size(max = 120) String fullName,
       @Size(max = 30)
           @Pattern(regexp = "^[0-9 +()-]*$", message = "El teléfono solo puede tener números.")
-          String phone) {}
+          String phone,
+      @NotNull(message = "Tenés que aceptar los términos y la política de privacidad.")
+          @AssertTrue(message = "Tenés que aceptar los términos y la política de privacidad.")
+          Boolean acceptTerms) {}
+
+  public record TokenRequest(@NotBlank String token) {}
+
+  public record EmailRequest(@NotBlank @Email String email) {}
+
+  public record ResetPasswordRequest(
+      @NotBlank String token,
+      @NotBlank
+          @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres.")
+          String password) {}
 
   public record LoginRequest(
       @NotBlank(message = "El correo es obligatorio.") String email,
@@ -48,7 +69,13 @@ public class AuthController {
   public record SessionResponse(String accessToken, Instant expiresAt, UserResponse user) {}
 
   public record UserResponse(
-      UUID id, String email, String fullName, String phone, String role, UUID businessId) {
+      UUID id,
+      String email,
+      String fullName,
+      String phone,
+      String role,
+      UUID businessId,
+      boolean emailVerified) {
 
     public static UserResponse of(User user, UUID businessId) {
       return new UserResponse(
@@ -57,7 +84,8 @@ public class AuthController {
           user.getFullName(),
           user.getPhone(),
           user.getRole().name(),
-          businessId);
+          businessId,
+          user.isEmailVerified());
     }
   }
 
@@ -72,6 +100,40 @@ public class AuthController {
   @PostMapping("/login")
   public SessionResponse login(@Valid @RequestBody LoginRequest request) {
     return toResponse(auth.login(request.email(), request.password()));
+  }
+
+  /** Confirma el correo con el token del enlace. */
+  @PostMapping("/verify-email")
+  public UserResponse verifyEmail(@Valid @RequestBody TokenRequest request) {
+    User user = accounts.verifyEmail(request.token());
+    return UserResponse.of(user, businessIdOf(user));
+  }
+
+  @PostMapping("/resend-verification")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  public void resendVerification(@AuthenticationPrincipal Jwt jwt) {
+    accounts.resendVerification(CurrentUser.id(jwt));
+  }
+
+  /** Siempre 202: no revela si el correo tiene cuenta. */
+  @PostMapping("/forgot-password")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  public void forgotPassword(@Valid @RequestBody EmailRequest request) {
+    accounts.requestPasswordReset(request.email());
+  }
+
+  /** Cambia la contraseña y deja la sesión iniciada. */
+  @PostMapping("/reset-password")
+  public SessionResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+    User user = accounts.resetPassword(request.token(), request.password());
+    return toResponse(auth.sessionFor(user));
+  }
+
+  private UUID businessIdOf(User user) {
+    return businesses
+        .findFirstByOwnerIdAndDeletedAtIsNullOrderByCreatedAtAsc(user.getId())
+        .map(b -> b.getId())
+        .orElse(null);
   }
 
   private SessionResponse toResponse(AuthService.Session session) {

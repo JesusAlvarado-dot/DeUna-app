@@ -32,13 +32,26 @@ public class BusinessPhoto {
   @Column(nullable = false)
   private int position;
 
+  @Column(name = "storage_key", length = 300)
+  private String storageKey;
+
   protected BusinessPhoto() {}
 
   public BusinessPhoto(UUID businessId, String url, String caption, int position) {
+    this(businessId, url, caption, position, null);
+  }
+
+  public BusinessPhoto(
+      UUID businessId, String url, String caption, int position, String storageKey) {
     this.businessId = businessId;
     this.url = url;
     this.caption = caption;
     this.position = position;
+    this.storageKey = storageKey;
+  }
+
+  public String getStorageKey() {
+    return storageKey;
   }
 
   public UUID getId() {

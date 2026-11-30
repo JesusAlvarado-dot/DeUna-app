@@ -6,12 +6,17 @@ import cr.deuna.api.bookings.BookingStatus;
 import cr.deuna.api.businesses.Business;
 import cr.deuna.api.businesses.BusinessHours;
 import cr.deuna.api.businesses.BusinessHoursRepository;
+import cr.deuna.api.businesses.BusinessPhoto;
+import cr.deuna.api.businesses.BusinessPhotoRepository;
 import cr.deuna.api.businesses.BusinessRepository;
 import cr.deuna.api.businesses.ServiceOffering;
 import cr.deuna.api.businesses.ServiceOfferingRepository;
 import cr.deuna.api.businesses.StaffMember;
 import cr.deuna.api.businesses.StaffRepository;
+import cr.deuna.api.config.DeunaProperties;
 import cr.deuna.api.config.TimeConfig;
+import cr.deuna.api.storage.ImageStorage;
+import cr.deuna.api.storage.ImageValidator;
 import cr.deuna.api.shared.ApiException;
 import cr.deuna.api.shared.Money;
 import java.time.Clock;
@@ -43,6 +48,9 @@ public class OwnerService {
   private final StaffRepository staff;
   private final BookingRepository bookings;
   private final JdbcClient jdbc;
+  private final BusinessPhotoRepository photos;
+  private final ImageStorage imageStorage;
+  private final DeunaProperties properties;
   private final Clock clock;
 
   public OwnerService(
@@ -52,6 +60,9 @@ public class OwnerService {
       StaffRepository staff,
       BookingRepository bookings,
       JdbcClient jdbc,
+      BusinessPhotoRepository photos,
+      ImageStorage imageStorage,
+      DeunaProperties properties,
       Clock clock) {
     this.businesses = businesses;
     this.hours = hours;
@@ -59,7 +70,51 @@ public class OwnerService {
     this.staff = staff;
     this.bookings = bookings;
     this.jdbc = jdbc;
+    this.photos = photos;
+    this.imageStorage = imageStorage;
+    this.properties = properties;
     this.clock = clock;
+  }
+
+  // ---------- Fotos ----------
+
+  @Transactional
+  public BusinessPhoto addPhoto(UUID ownerId, byte[] data, String caption) {
+    Business business = requireBusiness(ownerId);
+    int max = properties.storage().maxPhotosPerBusiness();
+    long current = photos.countByBusinessId(business.getId());
+    if (current >= max) {
+      throw ApiException.conflict(
+          "TOO_MANY_PHOTOS", "Podés tener hasta " + max + " fotos. Borrá alguna primero.");
+    }
+    String contentType = ImageValidator.detect(data);
+    var stored = imageStorage.store(data, contentType, "negocios/" + business.getId());
+    String clean = caption == null || caption.isBlank() ? "Foto" : caption.trim();
+    if (clean.length() > 120) {
+      clean = clean.substring(0, 120);
+    }
+    return photos.save(
+        new BusinessPhoto(business.getId(), stored.url(), clean, (int) current, stored.key()));
+  }
+
+  @Transactional
+  public void deletePhoto(UUID ownerId, UUID photoId) {
+    Business business = requireBusiness(ownerId);
+    BusinessPhoto photo =
+        photos.findById(photoId).orElseThrow(() -> ApiException.notFound("La foto"));
+    if (!photo.getBusinessId().equals(business.getId())) {
+      log.warn("Acceso denegado: dueño {} intentó borrar la foto {}", ownerId, photoId);
+      throw ApiException.forbidden();
+    }
+    photos.delete(photo);
+    if (photo.getStorageKey() != null) {
+      try {
+        imageStorage.delete(photo.getStorageKey());
+      } catch (RuntimeException e) {
+        // La foto ya no aparece en DEUNA; un archivo huérfano en el proveedor no es un riesgo.
+        log.warn("No se pudo borrar la imagen {} del almacenamiento: {}", photoId, e.getMessage());
+      }
+    }
   }
 
   public Business requireBusiness(UUID ownerId) {

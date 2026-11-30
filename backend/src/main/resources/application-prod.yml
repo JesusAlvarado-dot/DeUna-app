@@ -1,0 +1,39 @@
+# Perfil "prod": detrás de Caddy (HTTPS) en el VPS. Toda credencial llega por variables de entorno
+# (ver deploy/.env.example). Si falta una obligatoria, la API no arranca.
+server:
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    hikari:
+      maximum-pool-size: ${DEUNA_DB_POOL_SIZE:15}
+
+springdoc:
+  api-docs:
+    enabled: ${DEUNA_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${DEUNA_API_DOCS_ENABLED:false}
+
+deuna:
+  app-url: ${DEUNA_APP_URL}
+  public-api-url: ${DEUNA_APP_URL}
+  booking:
+    require-verified-email: ${DEUNA_REQUIRE_VERIFIED_EMAIL:true}
+  cors:
+    allowed-origin-patterns: ${DEUNA_APP_URL}
+  email:
+    provider: brevo
+    brevo-api-key: ${DEUNA_BREVO_API_KEY}
+  storage:
+    provider: cloudinary
+    cloudinary-cloud-name: ${DEUNA_CLOUDINARY_CLOUD_NAME}
+    cloudinary-api-key: ${DEUNA_CLOUDINARY_API_KEY}
+    cloudinary-api-secret: ${DEUNA_CLOUDINARY_API_SECRET}
+
+logging:
+  level:
+    root: INFO
+    cr.deuna: INFO

@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface BusinessPhotoRepository extends JpaRepository<BusinessPhoto, UUID> {
 
   List<BusinessPhoto> findByBusinessIdOrderByPositionAsc(UUID businessId);
+
+  long countByBusinessId(UUID businessId);
 }

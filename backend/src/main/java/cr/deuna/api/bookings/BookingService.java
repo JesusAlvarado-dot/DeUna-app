@@ -10,6 +10,9 @@ import cr.deuna.api.config.TimeConfig;
 import cr.deuna.api.scheduling.AvailabilityService;
 import cr.deuna.api.scheduling.SlotCalculator.Slot;
 import cr.deuna.api.shared.ApiException;
+import cr.deuna.api.users.User;
+import cr.deuna.api.users.UserRepository;
+import org.springframework.http.HttpStatus;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +41,7 @@ public class BookingService {
   private final StaffRepository staff;
   private final AvailabilityService availability;
   private final DeunaProperties.Booking config;
+  private final UserRepository users;
   private final Clock clock;
 
   public BookingService(
@@ -45,12 +49,14 @@ public class BookingService {
       BusinessRepository businesses,
       StaffRepository staff,
       AvailabilityService availability,
+      UserRepository users,
       DeunaProperties properties,
       Clock clock) {
     this.bookings = bookings;
     this.businesses = businesses;
     this.staff = staff;
     this.availability = availability;
+    this.users = users;
     this.config = properties.booking();
     this.clock = clock;
   }
@@ -64,6 +70,13 @@ public class BookingService {
   @Transactional
   public Booking hold(UUID customerId, HoldRequest request) {
     Instant now = clock.instant();
+    if (config.requireVerifiedEmail()
+        && !users.findById(customerId).map(User::isEmailVerified).orElse(false)) {
+      throw new ApiException(
+          HttpStatus.FORBIDDEN,
+          "EMAIL_NOT_VERIFIED",
+          "Confirmá tu correo para poder reservar. Te enviamos un enlace al registrarte.");
+    }
     // Primero se suelta la retención anterior del cliente: si vuelve atrás y elige el mismo
     // horario, su propia retención no debe bloquearlo. Si algo falla, el rollback la restaura.
     releaseActiveHolds(customerId, now);

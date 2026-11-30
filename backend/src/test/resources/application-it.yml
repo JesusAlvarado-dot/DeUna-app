@@ -9,3 +9,8 @@ deuna:
   embedded-db:
     enabled: true
     persistent: false
+  rate-limit:
+    auth-requests: 1000
+    window-seconds: 60
+  storage:
+    local-dir: target/test-uploads

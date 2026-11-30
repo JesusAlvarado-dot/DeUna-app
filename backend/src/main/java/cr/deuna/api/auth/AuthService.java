@@ -26,13 +26,19 @@ public class AuthService {
   private final UserRepository users;
   private final PasswordEncoder passwordEncoder;
   private final TokenService tokens;
+  private final AccountService accounts;
   private final Clock clock;
 
   public AuthService(
-      UserRepository users, PasswordEncoder passwordEncoder, TokenService tokens, Clock clock) {
+      UserRepository users,
+      PasswordEncoder passwordEncoder,
+      TokenService tokens,
+      AccountService accounts,
+      Clock clock) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
     this.tokens = tokens;
+    this.accounts = accounts;
     this.clock = clock;
     this.dummyHash = passwordEncoder.encode("deuna-sin-usuario");
   }
@@ -55,7 +61,14 @@ public class AuthService {
                 phone,
                 Role.CUSTOMER,
                 clock.instant()));
+    user.acceptTerms(clock.instant());
+    accounts.sendVerification(user);
     log.info("Cuenta de cliente creada: {}", user.getId());
+    return new Session(user, tokens.issue(user));
+  }
+
+  /** Sesión nueva para un usuario ya autenticado por otra vía (p. ej. al restablecer la clave). */
+  public Session sessionFor(User user) {
     return new Session(user, tokens.issue(user));
   }
 

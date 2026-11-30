@@ -35,7 +35,7 @@ class ApiSecurityIntegrationTest {
   private String register(String email) throws Exception {
     String body =
         """
-        {"email":"%s","password":"clave-segura-1","fullName":"Ana Prueba","phone":"8888-1111"}
+        {"email":"%s","password":"clave-segura-1","fullName":"Ana Prueba","phone":"8888-1111","acceptTerms":true}
         """
             .formatted(email);
     String response =
@@ -87,7 +87,7 @@ class ApiSecurityIntegrationTest {
             post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"email\":\"%s\",\"password\":\"clave-segura-1\",\"fullName\":\"Otra\"}"
+                    "{\"email\":\"%s\",\"password\":\"clave-segura-1\",\"fullName\":\"Otra\",\"acceptTerms\":true}"
                         .formatted(email)))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));

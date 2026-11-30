@@ -4,6 +4,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 7MB
   datasource:
     url: ${DEUNA_DB_URL:jdbc:postgresql://localhost:5432/deuna}
     username: ${DEUNA_DB_USER:deuna}
@@ -48,6 +52,10 @@ springdoc:
 deuna:
   timezone: America/Costa_Rica
   currency: CRC
+  app-url: ${DEUNA_APP_URL:http://localhost:5173}
+  public-api-url: ${DEUNA_PUBLIC_API_URL:http://localhost:8080}
+  # Si se define y no existe, se crea ese administrador y se le envía el enlace para su clave.
+  bootstrap-admin-email: ${DEUNA_BOOTSTRAP_ADMIN_EMAIL:}
   booking:
     # Minutos que un espacio queda congelado para el cliente mientras confirma.
     hold-minutes: 10
@@ -55,6 +63,9 @@ deuna:
     # Anticipación mínima para reservar (no se ofrecen espacios que empiezan en menos de esto).
     min-lead-minutes: 30
     max-days-ahead: 30
+    # Producción: solo cuentas con correo verificado pueden apartar (evita reservas falsas).
+    require-verified-email: ${DEUNA_REQUIRE_VERIFIED_EMAIL:false}
+    max-active-waitlist: 5
   security:
     jwt-secret: ${DEUNA_JWT_SECRET:}
     jwt-ttl-hours: 72
@@ -62,6 +73,21 @@ deuna:
     allow-ephemeral-jwt-secret: false
   cors:
     allowed-origin-patterns: ${DEUNA_CORS_ORIGINS:http://localhost:[*],http://127.0.0.1:[*]}
+  rate-limit:
+    auth-requests: 10
+    window-seconds: 600
+  email:
+    provider: ${DEUNA_EMAIL_PROVIDER:log}
+    from-email: ${DEUNA_EMAIL_FROM:no-responder@deuna.cr}
+    from-name: DEUNA
+    brevo-api-key: ${DEUNA_BREVO_API_KEY:}
+  storage:
+    provider: ${DEUNA_STORAGE_PROVIDER:local}
+    local-dir: ${DEUNA_STORAGE_LOCAL_DIR:uploads}
+    cloudinary-cloud-name: ${DEUNA_CLOUDINARY_CLOUD_NAME:}
+    cloudinary-api-key: ${DEUNA_CLOUDINARY_API_KEY:}
+    cloudinary-api-secret: ${DEUNA_CLOUDINARY_API_SECRET:}
+    max-photos-per-business: 10
   demo:
     enabled: false
     password: ${DEUNA_DEMO_PASSWORD:}

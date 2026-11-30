@@ -33,6 +33,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
@@ -187,6 +190,25 @@ public class OwnerController {
                 .map(d -> new OwnerService.DayHours(d.dayOfWeek(), d.openMinute(), d.closeMinute()))
                 .toList());
     return saved.stream().map(OwnerController::toHoursDto).toList();
+  }
+
+  // ---------- Fotos ----------
+
+  @PostMapping(value = "/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @ResponseStatus(HttpStatus.CREATED)
+  public PhotoDto uploadPhoto(
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestPart("file") MultipartFile file,
+      @RequestParam(required = false) String caption)
+      throws java.io.IOException {
+    var photo = owner.addPhoto(CurrentUser.id(jwt), file.getBytes(), caption);
+    return new PhotoDto(photo.getId(), photo.getUrl(), photo.getCaption());
+  }
+
+  @DeleteMapping("/photos/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deletePhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    owner.deletePhoto(CurrentUser.id(jwt), id);
   }
 
   // ---------- Servicios ----------

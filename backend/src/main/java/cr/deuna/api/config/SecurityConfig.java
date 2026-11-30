@@ -45,14 +45,21 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.OPTIONS, "/**")
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login")
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/auth/register",
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/verify-email",
+                        "/api/v1/auth/forgot-password",
+                        "/api/v1/auth/reset-password")
                     .permitAll()
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/v1/app-info",
                         "/api/v1/categories",
                         "/api/v1/businesses",
-                        "/api/v1/businesses/**")
+                        "/api/v1/businesses/**",
+                        "/uploads/**")
                     .permitAll()
                     .requestMatchers("/api/v1/owner/**")
                     .hasRole("BUSINESS_OWNER")

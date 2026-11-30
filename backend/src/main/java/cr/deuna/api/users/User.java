@@ -39,6 +39,15 @@ public class User {
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
+  @Column(name = "email_verified_at")
+  private Instant emailVerifiedAt;
+
+  @Column(name = "accepted_terms_at")
+  private Instant acceptedTermsAt;
+
+  @Column(name = "deleted_at")
+  private Instant deletedAt;
+
   protected User() {}
 
   public User(
@@ -67,6 +76,40 @@ public class User {
   public void updateProfile(String fullName, String phone) {
     this.fullName = fullName.trim();
     this.phone = phone == null || phone.isBlank() ? null : phone.trim();
+  }
+
+  public void markEmailVerified(Instant now) {
+    if (emailVerifiedAt == null) {
+      emailVerifiedAt = now;
+    }
+  }
+
+  public void acceptTerms(Instant now) {
+    this.acceptedTermsAt = now;
+  }
+
+  public void changePassword(String newHash) {
+    this.passwordHash = newHash;
+  }
+
+  /**
+   * Eliminación de cuenta: se borran los datos personales y se conserva la fila (las reservas y
+   * reseñas pasadas la referencian). El correo queda inutilizable para iniciar sesión.
+   */
+  public void anonymize(String unusableHash, Instant now) {
+    this.email = "eliminado-" + id + "@deuna.invalid";
+    this.fullName = "Usuario eliminado";
+    this.phone = null;
+    this.passwordHash = unusableHash;
+    this.deletedAt = now;
+  }
+
+  public boolean isEmailVerified() {
+    return emailVerifiedAt != null;
+  }
+
+  public boolean isDeleted() {
+    return deletedAt != null;
   }
 
   public UUID getId() {

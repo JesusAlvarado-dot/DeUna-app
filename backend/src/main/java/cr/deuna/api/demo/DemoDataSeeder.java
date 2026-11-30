@@ -293,7 +293,7 @@ class DemoDataSeeder implements ApplicationRunner {
     LocalDate today = LocalDate.now(clock.withZone(TimeConfig.COSTA_RICA));
 
     User demoCustomer =
-        users.save(
+        verified(
             new User(
                 "cliente" + DEMO_DOMAIN,
                 passwordHash,
@@ -304,7 +304,7 @@ class DemoDataSeeder implements ApplicationRunner {
     List<User> reviewers = new ArrayList<>();
     for (int i = 0; i < REVIEWERS.size(); i++) {
       reviewers.add(
-          users.save(
+          verified(
               new User(
                   "cliente%02d%s".formatted(i + 1, DEMO_DOMAIN),
                   passwordHash,
@@ -317,7 +317,7 @@ class DemoDataSeeder implements ApplicationRunner {
     for (int shopIndex = 0; shopIndex < SHOPS.size(); shopIndex++) {
       ShopSeed shop = SHOPS.get(shopIndex);
       User owner =
-          users.save(
+          verified(
               new User(
                   "dueno." + shop.slug() + DEMO_DOMAIN,
                   passwordHash,
@@ -519,6 +519,14 @@ class DemoDataSeeder implements ApplicationRunner {
                 now));
       }
     }
+  }
+
+  /** Las cuentas ficticias nacen con el correo verificado (no hay buzón real que verificar). */
+  private User verified(User user) {
+    Instant now = clock.instant();
+    user.markEmailVerified(now);
+    user.acceptTerms(now);
+    return users.save(user);
   }
 
   private static LocalDate nextOpenDay(LocalDate from, List<BusinessHours> week) {
