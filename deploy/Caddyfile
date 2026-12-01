@@ -1,0 +1,48 @@
+# DEUNA en producción. Caddy obtiene y renueva el certificado HTTPS solo (Let's Encrypt).
+# DEUNA_DOMAIN y DEUNA_ACME_EMAIL vienen de deploy/.env.
+{
+	email {$DEUNA_ACME_EMAIL}
+}
+
+{$DEUNA_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+		-Server
+	}
+
+	# API (incluye la verificación de salud para monitoreo externo).
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle /actuator/health {
+		reverse_proxy api:8080
+	}
+
+	# App web (SPA): toda ruta desconocida vuelve a index.html.
+	handle {
+		root * /srv/web
+		@static path /assets/* /canvaskit/* /icons/*
+		header @static Cache-Control "public, max-age=604800"
+		header /index.html Cache-Control "no-cache"
+		header /flutter_bootstrap.js Cache-Control "no-cache"
+		header /flutter_service_worker.js Cache-Control "no-cache"
+		header /main.dart.js Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+www.{$DEUNA_DOMAIN} {
+	redir https://{$DEUNA_DOMAIN}{uri} permanent
+}

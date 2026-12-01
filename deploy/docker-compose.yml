@@ -1,0 +1,94 @@
+# DEUNA en un VPS: PostgreSQL + API + web (Caddy con HTTPS) + respaldo diario.
+#   cd deploy && cp .env.example .env   (y completar)
+#   docker compose up -d --build
+# Ver docs/despliegue.md.
+name: deuna
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: deuna
+      POSTGRES_USER: deuna
+      POSTGRES_PASSWORD: ${DEUNA_DB_PASSWORD:?Falta DEUNA_DB_PASSWORD en deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deuna -d deuna"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Sin puertos publicados: solo la API llega a la base, por la red interna.
+
+  api:
+    build: ../backend
+    image: ${DEUNA_IMAGE_PREFIX:-deuna}/api:${DEUNA_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DEUNA_DB_URL: jdbc:postgresql://db:5432/deuna
+      DEUNA_DB_USER: deuna
+      DEUNA_DB_PASSWORD: ${DEUNA_DB_PASSWORD}
+      DEUNA_JWT_SECRET: ${DEUNA_JWT_SECRET:?Falta DEUNA_JWT_SECRET}
+      DEUNA_APP_URL: https://${DEUNA_DOMAIN:?Falta DEUNA_DOMAIN}
+      DEUNA_EMAIL_FROM: ${DEUNA_EMAIL_FROM:?Falta DEUNA_EMAIL_FROM}
+      DEUNA_BREVO_API_KEY: ${DEUNA_BREVO_API_KEY:?Falta DEUNA_BREVO_API_KEY}
+      DEUNA_CLOUDINARY_CLOUD_NAME: ${DEUNA_CLOUDINARY_CLOUD_NAME:?Falta DEUNA_CLOUDINARY_CLOUD_NAME}
+      DEUNA_CLOUDINARY_API_KEY: ${DEUNA_CLOUDINARY_API_KEY:?Falta DEUNA_CLOUDINARY_API_KEY}
+      DEUNA_CLOUDINARY_API_SECRET: ${DEUNA_CLOUDINARY_API_SECRET:?Falta DEUNA_CLOUDINARY_API_SECRET}
+      DEUNA_BOOTSTRAP_ADMIN_EMAIL: ${DEUNA_BOOTSTRAP_ADMIN_EMAIL:-}
+      DEUNA_API_DOCS_ENABLED: ${DEUNA_API_DOCS_ENABLED:-false}
+      TZ: America/Costa_Rica
+    mem_limit: ${DEUNA_API_MEMORY:-768m}
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    image: ${DEUNA_IMAGE_PREFIX:-deuna}/web:${DEUNA_VERSION:-latest}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DEUNA_DOMAIN: ${DEUNA_DOMAIN}
+      DEUNA_ACME_EMAIL: ${DEUNA_ACME_EMAIL:?Falta DEUNA_ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Respaldo diario de la base: guarda 14 días en el volumen "backups".
+  # Copialos fuera del servidor también (ver docs/despliegue.md).
+  backup:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DEUNA_DB_PASSWORD}
+    volumes:
+      - backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/deuna-$$(date +%Y%m%d-%H%M).sql.gz
+          pg_dump -h db -U deuna -d deuna --no-owner | gzip > "$$f" && echo "Respaldo $$f"
+          find /backups -name 'deuna-*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  backups:

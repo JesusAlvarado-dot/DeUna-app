@@ -1,75 +1,51 @@
 # Plan por fases y estado
 
-Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · ⚠️ requiere acción del entorno
+Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción tuya (cuentas, pagos, firmas)
 
 Última actualización: 2026-11-30.
 
-## Fase 1 — Cimientos ✅
-
-Entorno inspeccionado, monorepo, Flutter (android · ios · web), Spring Boot 4.1 / Java 21 con
-Maven wrapper, documentación y ADRs.
-
-## Fase 2 — Sistema de diseño y pantallas ✅
-
-| Tarea | Estado | Nota |
+| Fase | Estado | Resumen |
 |---|---|---|
-| Sistema de diseño | ✅ | `lib/core/theme`: paleta coral/bosque/crema, Plus Jakarta Sans incluida (OFL), radios, espacios, breakpoints |
-| Componentes | ✅ | `lib/core/widgets`: logo, portada de negocio, calificación, estado de reserva, vistas de carga/error/vacío |
-| Navegación | ✅ | go_router con rutas en español, protección por sesión y rol; barra inferior en móvil y riel lateral desde 840 px |
-| Pantallas | ✅ | Bienvenida, acceso, registro, explorar, mapa, ficha, reseñas, reservar, confirmar, mis reservas, favoritos, perfil, panel (5) |
-| Datos de demostración | ✅ | Vienen de la API en perfil `demo` (no hay datos inventados dentro de la app) |
+| 1. Cimientos | ✅ | Monorepo, Flutter, Spring Boot 4.1 / Java 21, ADRs |
+| 2. Diseño y pantallas | ✅ | Sistema de diseño DEUNA, navegación adaptable, íconos de marca |
+| 3. Autenticación y API | ✅ | JWT, roles, verificación de correo, recuperar contraseña, borrar cuenta |
+| 4. Negocio | ✅ | Cercanía, disponibilidad, retención de 10 min, reservas, reseñas, favoritos, fotos |
+| 5. Paneles y comisiones | ✅ | Panel de barbería, panel de administración, comisión y promoción de lanzamiento |
+| 6. Calidad y despliegue | ✅ 👤 | 58 + 17 pruebas, CI, Docker, HTTPS, respaldos. Falta tu VPS, dominio y cuentas |
+| 7. IA con Claude | ⏳ | Decidido para después del lanzamiento |
 
-## Fase 3 — Autenticación y API ✅
+## Lo que hace distinto agendar con DEUNA
 
-| Tarea | Estado | Nota |
+| Función | Qué resuelve |
+|---|---|
+| **De una** | "Quiero un corte ya": el primer espacio libre de todas las barberías cercanas, en un toque |
+| **Espacio congelado 10 min** | Nadie te gana el horario mientras confirmás; nunca hay doble reserva |
+| **Repetir mi último corte** | Mismo barbero y servicio, en la fecha que te toca según tu frecuencia |
+| **Lista de espera** | Día lleno: te avisamos si alguien cancela en tu franja |
+| **Recordatorios + "Sí voy"** | Menos ausencias; el barbero sabe quién confirmó |
+| **Historial de ausencias** | El negocio ve si un cliente suele no llegar antes de aceptar |
+| **Reseñas verificadas** | Solo reseña quien completó la cita |
+
+## Pendiente (no simulado)
+
+| Qué | Estado | Qué hace falta |
 |---|---|---|
-| Registro / inicio de sesión | ✅ | BCrypt, JWT HS256 propio (`DEUNA_JWT_SECRET`), respuesta igual si el correo no existe |
-| Roles | ✅ | `CUSTOMER`, `BUSINESS_OWNER`, `STAFF`, `ADMIN`; registro público solo crea clientes |
-| Modelos y migraciones | ✅ | Flyway V1–V2; Hibernate en `validate` |
-| Errores | ✅ | Problem Details (RFC 9457) con `code` estable; la app traduce por código |
-| App ↔ API | ✅ | Token en almacenamiento seguro; 401 cierra la sesión |
-| Documentación | ✅ | Swagger en `/swagger-ui.html` (29 rutas) |
+| Despliegue real | 👤 | VPS, dominio, Brevo, Cloudinary (`docs/despliegue.md`) |
+| Revisión legal | 👤 | Abogada/o: términos, privacidad, PRODHAB (`docs/lanzamiento.md` § C) |
+| Google Play / App Store | 👤 | Cuentas de desarrollador, llave de firma, Mac para iOS |
+| Notificaciones push | ⏳ | Proyecto de Firebase (hoy: avisos en la app + correo) |
+| Cobro de comisiones | ⏳ | Proveedor de pagos y facturación electrónica |
+| IA con Claude (fase 7) | ⏳ | Asistente para reservar en lenguaje natural y resúmenes de reseñas; llave de la API |
+| Cuenta de barbero (STAFF) | ⏳ | Definir permisos |
+| PostGIS | ⏳ | Al superar ~1.000 barberías (ADR-002) |
+| Varias instancias de la API | ⏳ | Mover el límite de intentos a Redis o al proxy |
 
-## Fase 4 — Negocio ✅ (con PostGIS pendiente)
+## Fase 7 — IA con Claude (propuesta acordada para después del lanzamiento)
 
-| Tarea | Estado | Nota |
-|---|---|---|
-| Establecimientos cercanos | ✅ | Haversine en SQL, radio y orden por distancia/calificación/precio. PostGIS pendiente (ADR-002) |
-| Servicios y precios | ✅ | Colones enteros; precio copiado en la reserva |
-| Personal / barbero preferido | ✅ | O "sin preferencia": se asigna el primero libre |
-| Horarios y disponibilidad | ✅ | Espacios cada 30 min, anticipación mínima 30 min, hasta 30 días |
-| **Retención de 10 minutos** | ✅ | Estado `HELD` con vencimiento; nadie más ve ni toma el espacio; se libera sola (proceso cada minuto) o al soltarla |
-| Anti-doble-reserva | ✅ | 3 capas: disponibilidad, bloqueo por barbero, restricción de exclusión en PostgreSQL |
-| Reservas | ✅ | HELD → PENDING → CONFIRMED → COMPLETED; cancelar / rechazar |
-| Reseñas verificadas | ✅ | Una por cita completada, solo del cliente de esa cita; nombre público "Andrea S." |
-| Favoritos | ✅ | |
-| Mapa | ✅ | OpenStreetMap detrás de `DeunaMap` (cambiar a Google Maps = un archivo) |
-| Fotos | ⏳ | El modelo existe; subir imágenes requiere el servicio de almacenamiento (pendiente). Se muestran portadas de diseño rotuladas "foto pendiente" |
-
-## Fase 5 — Paneles y comisiones 🟡
-
-| Tarea | Estado | Nota |
-|---|---|---|
-| Panel del negocio | ✅ | Indicadores, solicitudes, agenda, servicios, equipo, datos, ubicación, horario |
-| Ingresos y comisión | 🟡 | Comisión **estimada** al 8 % (configurable en `platform_settings`); sin cobros |
-| Panel de administración DEUNA | ⏳ | Aprobar/suspender negocios, categorías, invitar dueños |
-| Promoción de lanzamiento | ⏳ | Subsidios (16/negocio/mes, 80/mes, 240 total, ₡80.000 / ₡100.000) configurables |
-| Rol STAFF con acceso propio | ⏳ | El barbero aún no tiene cuenta propia |
-
-## Fase 6 — Calidad y despliegue 🟡
-
-| Tarea | Estado | Nota |
-|---|---|---|
-| Pruebas backend | ✅ | 36: unitarias + integración contra PostgreSQL 17 embebido |
-| Pruebas app | ✅ | 14: formatos, modelos, navegación, flujo de reserva, cuenta regresiva |
-| Build web release | ✅ | `flutter build web` |
-| Build Android | ⚠️ | Falta aceptar licencias: `flutter doctor --android-licenses` |
-| Notificaciones (FCM) | ⏳ | |
-| Recuperar contraseña / verificar correo | ⏳ | Requiere proveedor de correo |
-| Límite de intentos de acceso | ⏳ | |
-| Sacar `embedded-postgres` del artefacto de producción | ⏳ | Perfil de Maven |
-| Despliegue | ⏳ | |
-
-## Integraciones pendientes (no simuladas)
-
-PostGIS · almacenamiento de imágenes · FCM · correo · pagos · Google Maps (opcional).
+- **Asistente para reservar:** "quiero un fade mañana después de las 5 cerca de San Pedro" →
+  Claude usa herramientas de la API (buscar espacios, precios, barberos) y propone opciones;
+  la persona confirma (Claude nunca reserva por su cuenta).
+- **Resumen de reseñas** por barbería, generado una vez al día.
+- **Ayuda al dueño** para redactar la descripción y responder reseñas.
+- Modelo previsto: Claude Opus 5.5, con caché de instrucciones; costo estimado de
+  US$0,01–0,05 por conversación. Sin datos personales en los mensajes a la API.

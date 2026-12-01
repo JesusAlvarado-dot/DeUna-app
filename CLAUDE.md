@@ -19,6 +19,8 @@ Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.m
 - Todo junto: `.\scripts\demo.ps1`.
 - Frontend: `cd frontend; flutter analyze; flutter test; flutter run -d chrome`.
 - Base local: `backend/db/setup-local.sql` (ver `docs/base-de-datos.md`).
+- Producción: `deploy/` (Docker Compose + Caddy), guía en `docs/despliegue.md`; artefacto con `.\mvnw.cmd -Pprod package` (sin PostgreSQL embebido).
+- Íconos: `dart run flutter_launcher_icons` desde `frontend/` (fuente en `assets/branding/`).
 
 ## Reglas
 - Nunca credenciales ni API keys en el repo: variables de entorno + `*.example`. `DEUNA_DB_PASSWORD` no tiene valor por defecto a propósito.
@@ -29,7 +31,9 @@ Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.m
 - Reservas: retención `HELD` de `deuna.booking.hold-minutes` (10); anti-doble-reserva = restricción de exclusión `bookings_no_overlap` en PostgreSQL. Inyectar `Clock` para todo "ahora".
 - Datos de demostración solo en `DemoDataSeeder` (perfil demo), nunca en migraciones ni dentro de la app.
 - Seguridad: API sin estado, JWT, roles `CUSTOMER`, `BUSINESS_OWNER`, `STAFF`, `ADMIN`. La autorización real vive en el servidor; un negocio solo ve lo suyo.
-- Límites de comisiones y promoción son configuración administrable, no constantes en el código.
+- Comisión y promoción: ver `docs/negocio.md`. Los límites viven en `promotions` / `platform_settings` (editables en /admin), nunca constantes en el código. La comisión se fija al completar (`CommissionService`) y no se recalcula.
+- Correo por `EmailOutbox` (sale después del commit) y avisos por `NotificationService`; proveedores detrás de `EmailSender` (Brevo/log) e `ImageStorage` (Cloudinary/local).
+- Roles en la app: cada uno tiene su shell (`CustomerShell`, `OwnerShell`, `AdminShell`) y `_homeFor` en `router.dart` decide el inicio.
 - No simular integraciones: lo que no existe se marca como pendiente en `docs/fases.md`.
 - Mobile-first y responsive (móvil, tablet, escritorio). Textos de interfaz en español.
 - Código y comentarios en español; identificadores en inglés. Commits convencionales.

@@ -32,6 +32,7 @@ Write-Host "2/2 Abriendo la app en Chrome (puerto 5173) ..." -ForegroundColor Cy
 Write-Host "Cuentas ficticias (contraseña DeunaDemo2026):" -ForegroundColor Yellow
 Write-Host "  Cliente: cliente@demo.deuna.cr"
 Write-Host "  Dueño:   dueno.la-esquina@demo.deuna.cr"
+Write-Host "  Admin:   admin@demo.deuna.cr"
 Push-Location $frontend
 try {
   flutter run -d chrome --web-port 5173 --dart-define=DEUNA_API_URL=http://localhost:8080

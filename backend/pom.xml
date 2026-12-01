@@ -151,4 +151,26 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!--
+			Artefacto de producción (-Pprod): sin PostgreSQL embebido, que solo sirve para la demo
+			y las pruebas (son ~100 MB de binarios). EmbeddedDatabaseConfig queda inactivo porque
+			deuna.embedded-db.enabled es false fuera de esos perfiles.
+		-->
+		<profile>
+			<id>prod</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<configuration>
+							<excludeGroupIds>io.zonky.test,io.zonky.test.postgres</excludeGroupIds>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

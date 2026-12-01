@@ -20,7 +20,8 @@ y 8 barberías **ficticias** en el GAM, y abre la app en Chrome. Cuentas de prue
 | Rol | Correo | Para probar |
 |---|---|---|
 | Cliente | `cliente@demo.deuna.cr` | Buscar cerca, reservar, retención de 10 min, reseñar una cita completada |
-| Dueño | `dueno.la-esquina@demo.deuna.cr` | Panel: solicitudes, agenda, servicios, equipo, horario, estadísticas |
+| Dueño | `dueno.la-esquina@demo.deuna.cr` | Panel: solicitudes, agenda, servicios, equipo, fotos, horario, estadísticas |
+| Administración | `admin@demo.deuna.cr` | Barberías, promoción de fundadoras, comisión, actividad |
 
 Los otros 7 dueños siguen el patrón `dueno.<slug>@demo.deuna.cr` (`corte-tico`, `navaja-fina`,
 `don-chepe`, `fade-factory`, `guaria`, `pura-barba`, `old-school`). Los datos se guardan en
@@ -28,19 +29,30 @@ Los otros 7 dueños siguen el patrón `dueno.<slug>@demo.deuna.cr` (`corte-tico`
 
 ## Qué hace hoy
 
-**Cliente:** ubicación GPS (o San José aproximado si no da permiso, siempre avisado) · barberías
-cercanas por distancia, calificación o precio · filtros por precio, calificación y radio · mapa
-(OpenStreetMap) · ficha con galería, servicios y precios, barberos con su calificación, horario y
-reseñas · reserva: servicio → barbero preferido (o sin preferencia) → día → hora · **el espacio
-queda congelado 10 minutos** mientras confirma, con cuenta regresiva · historial, cancelar,
-reseñas verificadas (solo de citas completadas) · favoritos · perfil.
+**Agendar distinto:** "De una" (el primer espacio libre de todas las barberías cercanas, en un
+toque) · el espacio queda **congelado 10 minutos** mientras confirmás · **repetir mi último
+corte** con el mismo barbero en la fecha que te toca · **lista de espera** cuando el día está
+lleno · **recordatorios** con "Sí voy" · reseñas solo de citas completadas.
 
-**Barbería:** inicio con citas de hoy, solicitudes por confirmar, ingresos del mes y comisión
-estimada (8 %) · aceptar, rechazar, completar y cancelar citas · agenda por día y barbero ·
-servicios y precios · equipo · datos del negocio, ubicación y horario semanal. Cada dueño solo ve
-y toca su propio negocio (verificado en el servidor).
+**Cliente:** ubicación GPS · barberías cercanas con filtros y mapa · ficha con fotos, precios,
+barberos y reseñas · reservas, historial, favoritos, avisos · cuenta con correo verificado,
+recuperación de contraseña y eliminación.
 
-**Sin pasarela de pago:** el cliente paga en la barbería. No hay cobros reales.
+**Barbería:** solicitudes, agenda, aceptar/rechazar/completar/no llegó · servicios, equipo,
+fotos, horario · ingresos, comisión y subsidio de la promoción.
+
+**Administración DEUNA:** alta de barberías (invita al dueño), aprobar y suspender, promoción de
+fundadoras con todos sus límites, comisión configurable, actividad.
+
+**Sin pasarela de pago:** el cliente paga en la barbería. La comisión se registra, no se cobra
+automáticamente.
+
+## Producción
+
+Docker en un VPS: PostgreSQL + API + web con HTTPS automático (Caddy) + respaldo diario.
+Guía paso a paso: [docs/despliegue.md](docs/despliegue.md). Lista de lanzamiento (cuentas,
+legal, tiendas): [docs/lanzamiento.md](docs/lanzamiento.md). Reglas de comisión y promoción:
+[docs/negocio.md](docs/negocio.md).
 
 ## Stack
 
@@ -49,13 +61,16 @@ y toca su propio negocio (verificado en el servidor).
 | App (web, Android, iOS) | Flutter 3.44 · Dart 3.12 · Riverpod 3 · go_router · dio · flutter_map · geolocator |
 | API | Java 21 · Spring Boot 4.1 · Spring Security (JWT) · Spring Data JPA · Flyway · springdoc-openapi |
 | Datos | PostgreSQL 17 (PostGIS pendiente, ver ADR-002) |
+| Servicios | Brevo (correo) · Cloudinary (fotos) · OpenStreetMap (mapa) |
+| Despliegue | Docker Compose · Caddy · GitHub Actions |
 
 ## Estructura
 
 ```
 /frontend   App Flutter (lib/, test/)
 /backend    API Spring Boot (src/main, src/test, db/)
-/docs       Arquitectura, ADRs, guías y estado por fases
+/docs       Arquitectura, ADRs, despliegue, lanzamiento, reglas de negocio
+/deploy     Docker Compose, Caddyfile, scripts de despliegue y restauración
 /scripts    demo.ps1
 ```
 
@@ -66,7 +81,7 @@ y toca su propio negocio (verificado en el servidor).
 ```powershell
 cd backend
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"   # embebida + datos ficticios
-.\mvnw.cmd test                                                  # 36 pruebas (unitarias + integración)
+.\mvnw.cmd test                                                  # 58 pruebas (unitarias + integración)
 ```
 
 - Salud: http://localhost:8080/actuator/health
@@ -96,5 +111,6 @@ flutter test
 
 ## Estado
 
-Fases 1 a 4 funcionales, Fase 5 parcial (panel de negocio sí; panel de administración y
-promociones no). Detalle y pendientes en [docs/fases.md](docs/fases.md).
+Listo para producción del lado del código. Falta lo que requiere tus cuentas (VPS, dominio,
+Brevo, Cloudinary, tiendas) y la revisión legal: ver [docs/lanzamiento.md](docs/lanzamiento.md).
+Plan y siguientes pasos (incluida la IA con Claude): [docs/fases.md](docs/fases.md).

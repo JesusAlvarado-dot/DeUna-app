@@ -31,9 +31,13 @@ controladores juntos mientras sea pequeño:
 | `reviews` | Reseñas verificadas | ✅ |
 | `favorites` | Favoritos del cliente | ✅ |
 | `owner` | Panel del negocio | ✅ |
+| `experience` | "De una", repetir corte, lista de espera | ✅ |
+| `billing` | Comisión al completar y subsidio de la promoción | ✅ |
+| `admin` | Panel de administración DEUNA | ✅ |
+| `notifications` | Avisos en la app (+ correo); push FCM pendiente | 🟡 |
+| `email`, `storage` | Brevo / registro local; Cloudinary / disco local | ✅ |
 | `demo` | Datos ficticios (solo perfil demo) | ✅ |
-| `admin`, `billing`, `notifications` | Panel DEUNA, comisiones y promociones, FCM | ⏳ |
-| `config`, `shared` | Seguridad, JWT, reloj, base embebida, errores, dinero | ✅ |
+| `config`, `shared` | Seguridad, JWT, límite de intentos, reloj, base embebida, errores, dinero | ✅ |
 
 Regla: los controladores solo traducen HTTP ↔ servicio; las reglas de negocio viven en servicios
 y entidades (p. ej. `Booking` valida sus propias transiciones). Si un módulo crece, se divide en
@@ -95,8 +99,10 @@ lib/
 
 | Integración | Estado |
 |---|---|
-| Firebase Cloud Messaging | Pendiente — se prepara interfaz en Fase 6 |
-| Almacenamiento de imágenes (S3-compatible / local en desarrollo) | Pendiente — interfaz `ImageStorage` en Fase 4 |
+| Firebase Cloud Messaging | Pendiente — requiere proyecto de Firebase |
+| Correo transaccional | Brevo (`EmailSender`); en desarrollo solo se registra |
+| Almacenamiento de imágenes | Cloudinary (`ImageStorage`); disco local en desarrollo |
 | Mapas | OpenStreetMap activo detrás de `DeunaMap`; Google Maps opcional |
 | Pagos | Pendiente — sin cobros reales hasta tener proveedor autorizado |
+| IA (Claude) | Fase 7, después del lanzamiento |
 | PostgreSQL de pruebas | Embebido (zonky); Testcontainers opcional cuando haya Docker |

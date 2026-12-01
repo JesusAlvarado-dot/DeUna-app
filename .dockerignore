@@ -1,0 +1,10 @@
+# Contexto de la imagen web (deploy/web.Dockerfile): solo hace falta frontend/ y deploy/.
+.git
+backend
+docs
+scripts
+frontend/build
+frontend/.dart_tool
+frontend/android
+frontend/ios
+deploy/.env

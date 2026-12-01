@@ -16,3 +16,9 @@
 Thumbs.db
 
 # Los ignorados específicos de cada parte viven en frontend/.gitignore y backend/.gitignore
+
+# Despliegue
+deploy/.env
+*.keystore
+*.jks
+key.properties
