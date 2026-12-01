@@ -6,7 +6,9 @@ import '../../../core/location/location_service.dart';
 import '../../../core/models/models.dart';
 import '../../../core/network/deuna_api.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/business_cover.dart';
 import '../../../core/widgets/common.dart';
+import 'package:image_picker/image_picker.dart';
 import '../application/owner_providers.dart';
 
 /// Datos del negocio (descripción, contacto, ubicación) y horario semanal.
@@ -32,18 +34,7 @@ class OwnerBusinessScreen extends ConsumerWidget {
               child: _HoursEditor(key: ValueKey('hours-${b.id}'), business: b),
             ),
             const SizedBox(height: DeunaSpace.xxl),
-            ContentWidth(
-              child: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('Fotos'),
-                  subtitle: Text(
-                    '${b.photos.length} espacios de foto. Subir imágenes queda pendiente: '
-                    'falta conectar el servicio de almacenamiento.',
-                  ),
-                ),
-              ),
-            ),
+            ContentWidth(child: _PhotosEditor(business: b)),
           ],
         ),
       ),
@@ -330,6 +321,147 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
         ),
         const SizedBox(height: DeunaSpace.lg),
         FilledButton(onPressed: _busy ? null : _save, child: const Text('Guardar horario')),
+      ],
+    );
+  }
+}
+
+/// Fotos del negocio: subir (JPG, PNG o WebP de hasta 5 MB) y borrar.
+class _PhotosEditor extends ConsumerStatefulWidget {
+  const _PhotosEditor({required this.business});
+
+  final OwnerBusiness business;
+
+  @override
+  ConsumerState<_PhotosEditor> createState() => _PhotosEditorState();
+}
+
+class _PhotosEditorState extends ConsumerState<_PhotosEditor> {
+  static const _max = 10;
+  bool _busy = false;
+
+  Future<void> _upload() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2000,
+      imageQuality: 85,
+    );
+    if (file == null || !mounted) return;
+    final caption = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController(text: 'Foto');
+        return AlertDialog(
+          title: const Text('Descripción de la foto'),
+          content: TextField(
+            controller: controller,
+            maxLength: 120,
+            decoration: const InputDecoration(hintText: 'Fachada, sillones, un fade…'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: const Text('Subir'),
+            ),
+          ],
+        );
+      },
+    );
+    if (caption == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await file.readAsBytes();
+      await ref.read(deunaApiProvider).uploadPhoto(bytes, file.name, caption);
+      ref.invalidate(ownerBusinessProvider);
+      if (mounted) showSnack(context, 'Foto subida.');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete(Photo photo) async {
+    final ok = await confirmDialog(
+      context,
+      title: '¿Borrar esta foto?',
+      message: 'Deja de verse en tu perfil de DEUNA.',
+      confirmLabel: 'Borrar',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await ref.read(deunaApiProvider).deletePhoto(photo.id);
+      ref.invalidate(ownerBusinessProvider);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.business;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          'Fotos',
+          trailing: FilledButton.tonalIcon(
+            onPressed: _busy || b.photos.length >= _max ? null : _upload,
+            icon: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_photo_alternate_outlined),
+            label: const Text('Subir'),
+          ),
+        ),
+        Text(
+          'Las fotos reales son lo que más ayuda a que te elijan. Hasta $_max fotos, JPG, PNG o '
+          'WebP de hasta 5 MB.',
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: DeunaSpace.md),
+        Wrap(
+          spacing: DeunaSpace.sm,
+          runSpacing: DeunaSpace.sm,
+          children: [
+            for (final photo in b.photos)
+              SizedBox(
+                width: 150,
+                height: 110,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(DeunaRadius.md),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      BusinessCover(
+                        name: b.name,
+                        accentHue: b.accentHue,
+                        imageUrl: photo.url,
+                        caption: photo.url == null ? '${photo.caption} · ejemplo' : photo.caption,
+                        compact: true,
+                      ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: IconButton.filledTonal(
+                          tooltip: 'Borrar foto',
+                          iconSize: 18,
+                          onPressed: () => _delete(photo),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }

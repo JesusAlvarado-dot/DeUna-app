@@ -110,6 +110,43 @@ class _CheckoutState extends ConsumerState<_Checkout> {
     }
   }
 
+  Future<void> _confirmAttendance() async {
+    setState(() => _busy = true);
+    try {
+      final updated = await ref.read(deunaApiProvider).confirmAttendance(_booking.id);
+      ref.invalidate(myBookingsProvider);
+      if (mounted) {
+        setState(() => _booking = updated);
+        showSnack(context, '¡Gracias! Le avisamos a la barbería.');
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancelBooking() async {
+    final ok = await confirmDialog(
+      context,
+      title: '¿Cancelar la cita?',
+      message: 'El espacio queda libre para otra persona.',
+      confirmLabel: 'Cancelar cita',
+      destructive: true,
+    );
+    if (!ok) return;
+    setState(() => _busy = true);
+    try {
+      final updated = await ref.read(deunaApiProvider).cancel(_booking.id);
+      ref.invalidate(myBookingsProvider);
+      if (mounted) setState(() => _booking = updated);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _release() async {
     _timer?.cancel();
     try {
@@ -225,10 +262,41 @@ class _CheckoutState extends ConsumerState<_Checkout> {
                     FilledButton(onPressed: _leave, child: const Text('Elegir otro horario')),
                   ] else ...[
                     const SizedBox(height: DeunaSpace.lg),
-                    FilledButton(
+                    if (b.canConfirmAttendance) ...[
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _confirmAttendance,
+                        icon: const Icon(Icons.how_to_reg_rounded),
+                        label: const Text('Sí voy'),
+                      ),
+                      const SizedBox(height: DeunaSpace.sm),
+                    ],
+                    if (b.attendanceConfirmed) ...[
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(child: Text('Le avisamos a la barbería que vas.')),
+                        ],
+                      ),
+                      const SizedBox(height: DeunaSpace.md),
+                    ],
+                    OutlinedButton(
                       onPressed: () => context.go(AppRoutes.bookings),
                       child: const Text('Ver mis reservas'),
                     ),
+                    if (b.canCancel) ...[
+                      const SizedBox(height: DeunaSpace.sm),
+                      TextButton(
+                        onPressed: _busy ? null : _cancelBooking,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                        child: const Text('No puedo ir: cancelar la cita'),
+                      ),
+                    ],
                     const SizedBox(height: DeunaSpace.sm),
                     OutlinedButton(
                       onPressed: () => context.go(AppRoutes.explore),

@@ -123,6 +123,37 @@ class SessionController extends Notifier<SessionState> {
     state = SignedIn(await _api.updateMe(fullName, phone));
   }
 
+  /// Cambia la contraseña con el token del correo y deja la sesión iniciada.
+  Future<AppUser> resetPassword(String token, String password) async {
+    final result = await _api.resetPassword(token, password);
+    await _start(result.token);
+    state = SignedIn(result.user);
+    return result.user;
+  }
+
+  /// Confirma el correo con el token del enlace. Si hay sesión, actualiza el usuario.
+  Future<void> verifyEmail(String token) async {
+    final user = await _api.verifyEmail(token);
+    final current = state;
+    if (current is SignedIn && current.user.id == user.id) {
+      state = SignedIn(user);
+    }
+  }
+
+  Future<void> refreshUser() async {
+    if (state is! SignedIn) return;
+    try {
+      state = SignedIn(await _api.me());
+    } catch (_) {
+      // Sin conexión: se mantiene el usuario que ya teníamos.
+    }
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await _api.deleteAccount(password);
+    await _clear();
+  }
+
   Future<void> logout() async {
     await _clear();
   }

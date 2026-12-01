@@ -103,6 +103,46 @@ class _OwnerBookingTileState extends ConsumerState<OwnerBookingTile> {
                           b.customerPhone!,
                           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                         ),
+                      if (b.attendanceConfirmed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(Icons.how_to_reg_rounded, size: 16, color: scheme.secondary),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Confirmó que viene',
+                                style: text.labelSmall?.copyWith(color: scheme.secondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (b.customerNoShows > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(Icons.warning_amber_rounded, size: 16, color: scheme.tertiary),
+                              const SizedBox(width: 4),
+                              Text(
+                                b.customerNoShows == 1
+                                    ? 'No llegó a 1 cita anterior'
+                                    : 'No llegó a ${b.customerNoShows} citas anteriores',
+                                style: text.labelSmall?.copyWith(color: scheme.tertiary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (b.status == BookingStatus.completed && b.commissionCrc != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            b.subsidized
+                                ? 'Comisión cubierta por la promoción'
+                                : 'Comisión DEUNA: ${formatColones(b.commissionCrc!)}',
+                            style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ),
                       if (b.notes != null) ...[
                         const SizedBox(height: 6),
                         Container(
@@ -154,6 +194,13 @@ class _OwnerBookingTileState extends ConsumerState<OwnerBookingTile> {
                     ),
                   ],
                   if (b.status == BookingStatus.confirmed) ...[
+                    if (started)
+                      OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _act('no_show', 'Registrado: el cliente no llegó.'),
+                        child: const Text('No llegó'),
+                      ),
                     if (!started)
                       OutlinedButton(
                         onPressed: _busy ? null : () => _act('cancel', 'Cita cancelada.'),

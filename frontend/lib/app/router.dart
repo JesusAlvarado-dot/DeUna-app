@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/admin_screens.dart';
 import '../features/auth/application/session_controller.dart';
+import '../features/auth/presentation/account_screens.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/booking/presentation/booking_flow_screen.dart';
@@ -12,6 +14,9 @@ import '../features/business/presentation/business_screen.dart';
 import '../features/business/presentation/reviews_screen.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/explore/presentation/map_screen.dart';
+import '../features/explore/presentation/quick_slots_screen.dart';
+import '../features/legal/legal_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 import '../features/favorites/presentation/favorites_screen.dart';
 import '../features/owner/presentation/owner_agenda_screen.dart';
 import '../features/owner/presentation/owner_business_screen.dart';
@@ -38,6 +43,18 @@ abstract final class AppRoutes {
   static const panelServices = '/panel/servicios';
   static const panelStaff = '/panel/equipo';
   static const panelBusiness = '/panel/negocio';
+  static const admin = '/admin';
+  static const adminBusinesses = '/admin/barberias';
+  static const adminPromotion = '/admin/promocion';
+  static const adminActivity = '/admin/actividad';
+  static const adminSettings = '/admin/configuracion';
+  static const forgotPassword = '/recuperar';
+  static const resetPassword = '/restablecer';
+  static const verifyEmail = '/verificar';
+  static const terms = '/terminos';
+  static const privacy = '/privacidad';
+  static const notifications = '/avisos';
+  static const quick = '/de-una';
 
   static String business(String id) => '/barberia/$id';
   static String reviews(String id) => '/barberia/$id/resenas';
@@ -51,12 +68,19 @@ abstract final class AppRoutes {
 bool _needsCustomer(String path) =>
     path.startsWith(AppRoutes.bookings) ||
     path.startsWith(AppRoutes.favorites) ||
+    path.startsWith(AppRoutes.notifications) ||
     path.startsWith('/reserva/') ||
     path.endsWith('/reservar');
 
 bool _needsOwner(String path) => path.startsWith(AppRoutes.panel);
 
-String _homeFor(SignedIn session) => session.user.isOwner ? AppRoutes.panel : AppRoutes.explore;
+bool _needsAdmin(String path) => path == AppRoutes.admin || path.startsWith('${AppRoutes.admin}/');
+
+bool _needsSession(String path) => _needsCustomer(path) || _needsOwner(path) || _needsAdmin(path);
+
+String _homeFor(SignedIn session) => session.user.isAdmin
+    ? AppRoutes.admin
+    : (session.user.isOwner ? AppRoutes.panel : AppRoutes.explore);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -74,7 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (session is SessionLoading) {
         if (path == AppRoutes.loading) return null;
-        if (path == AppRoutes.welcome || _needsCustomer(path) || _needsOwner(path)) {
+        if (path == AppRoutes.welcome || _needsSession(path)) {
           return Uri(path: AppRoutes.loading, queryParameters: {'from': here}).toString();
         }
         return null;
@@ -86,7 +110,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (session is SignedOut) {
-        if (_needsCustomer(path) || _needsOwner(path)) {
+        if (_needsSession(path)) {
           return Uri(path: AppRoutes.login, queryParameters: {'from': here}).toString();
         }
         return null;
@@ -97,7 +121,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         return from ?? _homeFor(signedIn);
       }
       if (path == AppRoutes.welcome) return _homeFor(signedIn);
-      if (_needsOwner(path) && !signedIn.user.isOwner) return AppRoutes.explore;
+      if (_needsOwner(path) && !signedIn.user.isOwner) return _homeFor(signedIn);
+      if (_needsAdmin(path) && !signedIn.user.isAdmin) return _homeFor(signedIn);
       return null;
     },
     routes: [
@@ -114,6 +139,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.register,
         builder: (_, state) => RegisterScreen(from: state.uri.queryParameters['from']),
       ),
+      GoRoute(path: AppRoutes.forgotPassword, builder: (_, _) => const ForgotPasswordScreen()),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (_, state) => ResetPasswordScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (_, state) => VerifyEmailScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: AppRoutes.terms,
+        builder: (_, _) => const LegalScreen(document: LegalDocument.terms),
+      ),
+      GoRoute(
+        path: AppRoutes.privacy,
+        builder: (_, _) => const LegalScreen(document: LegalDocument.privacy),
+      ),
+      GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: AppRoutes.quick, builder: (_, _) => const QuickSlotsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => CustomerShell(shell: shell),
         branches: [
@@ -191,6 +235,48 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.panelBusiness,
                 builder: (_, _) => const OwnerBusinessScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AdminShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: AppRoutes.admin, builder: (_, _) => const AdminOverviewScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.adminBusinesses,
+                builder: (_, _) => const AdminBusinessesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.adminPromotion,
+                builder: (_, _) => const AdminPromotionScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.adminActivity,
+                builder: (_, _) => const AdminActivityScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.adminSettings,
+                builder: (_, _) => const AdminSettingsScreen(),
               ),
             ],
           ),

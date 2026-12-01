@@ -11,6 +11,8 @@ import '../../../core/network/deuna_api.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/business_cover.dart';
 import '../../../core/widgets/common.dart';
+import '../../auth/application/session_controller.dart';
+import '../application/hold_action.dart';
 
 typedef _AvailabilityKey = ({String businessId, String serviceId, String date, String? staffId});
 
@@ -80,30 +82,51 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     final slot = _slot;
     if (slot == null || _serviceId == null) return;
     setState(() => _holding = true);
+    await holdAndCheckout(
+      context,
+      ref,
+      businessId: business.id,
+      serviceId: _serviceId!,
+      staffId: _staffId,
+      startsAt: slot.startsAt,
+    );
+    // Al volver (confirmó, soltó el espacio o venció) la disponibilidad pudo cambiar.
+    if (!mounted) return;
+    setState(() {
+      _holding = false;
+      _slot = null;
+    });
+    if (_key != null) ref.invalidate(_availabilityProvider(_key!));
+  }
+
+  Future<void> _joinWaitlist(BusinessDetail business) async {
+    if (_serviceId == null) return;
+    if (ref.read(currentUserProvider) == null) {
+      showSnack(context, 'Iniciá sesión para anotarte en la lista de espera.');
+      context.push(AppRoutes.login);
+      return;
+    }
+    final window = await showModalBottomSheet<(int, int)>(
+      context: context,
+      builder: (_) => const _WaitlistWindowSheet(),
+    );
+    if (window == null || !mounted) return;
     try {
-      final booking = await ref
+      await ref
           .read(deunaApiProvider)
-          .hold(
+          .joinWaitlist(
             businessId: business.id,
             serviceId: _serviceId!,
             staffId: _staffId,
-            startsAt: slot.startsAt,
+            day: _date,
+            fromMinute: window.$1,
+            toMinute: window.$2,
           );
-      if (!mounted) return;
-      setState(() => _slot = null);
-      await context.push(AppRoutes.booking(booking.id));
-      // Al volver (soltó el espacio o venció), la disponibilidad puede haber cambiado.
-      if (mounted && _key != null) ref.invalidate(_availabilityProvider(_key!));
-    } catch (e) {
-      if (!mounted) return;
-      final error = ApiError.from(e);
-      showSnack(context, error.message);
-      if (error.code.startsWith('SLOT')) {
-        setState(() => _slot = null);
-        if (_key != null) ref.invalidate(_availabilityProvider(_key!));
+      if (mounted) {
+        showSnack(context, 'Listo: te avisamos si se libera un espacio ese día.');
       }
-    } finally {
-      if (mounted) setState(() => _holding = false);
+    } catch (e) {
+      if (mounted) showError(context, e);
     }
   }
 
@@ -190,6 +213,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         selected: _slot,
                         onRetry: () => ref.invalidate(_availabilityProvider(_key!)),
                         onSelect: (slot) => setState(() => _slot = slot),
+                        onWaitlist: () => _joinWaitlist(b),
                       ),
                   ],
                 ),
@@ -462,12 +486,14 @@ class _SlotGrid extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onRetry,
+    required this.onWaitlist,
   });
 
   final AsyncValue<Availability> availability;
   final Slot? selected;
   final ValueChanged<Slot> onSelect;
   final VoidCallback onRetry;
+  final VoidCallback onWaitlist;
 
   @override
   Widget build(BuildContext context) {
@@ -490,9 +516,21 @@ class _SlotGrid extends StatelessWidget {
           return Text('Ese día la barbería está cerrada.', style: text.bodyMedium);
         }
         if (a.slots.isEmpty) {
-          return Text(
-            'No quedan espacios ese día. Probá otro día u otro barbero.',
-            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'No quedan espacios ese día. Probá otro día u otro barbero, o anotate y te '
+                'avisamos si alguien cancela.',
+                style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: DeunaSpace.md),
+              OutlinedButton.icon(
+                onPressed: onWaitlist,
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Avisarme si se libera'),
+              ),
+            ],
           );
         }
         return Wrap(
@@ -589,6 +627,40 @@ class _SummaryBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Elegir la franja de la lista de espera.
+class _WaitlistWindowSheet extends StatelessWidget {
+  const _WaitlistWindowSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    const options = [
+      ('Cualquier hora', 0, 1440),
+      ('En la mañana (antes de las 12)', 0, 12 * 60),
+      ('En la tarde (12 a 5 p. m.)', 12 * 60, 17 * 60),
+      ('Después de las 5 p. m.', 17 * 60, 1440),
+    ];
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text('¿A qué hora te sirve?', style: Theme.of(context).textTheme.headlineSmall),
+          ),
+          for (final (label, from, to) in options)
+            ListTile(
+              leading: const Icon(Icons.schedule_rounded),
+              title: Text(label),
+              onTap: () => Navigator.pop(context, (from, to)),
+            ),
+          const SizedBox(height: DeunaSpace.md),
+        ],
       ),
     );
   }

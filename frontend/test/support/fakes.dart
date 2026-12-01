@@ -1,3 +1,4 @@
+import 'package:deuna/core/location/location_service.dart';
 import 'package:deuna/core/models/models.dart';
 import 'package:deuna/core/network/api_client.dart';
 import 'package:deuna/core/network/deuna_api.dart';
@@ -111,29 +112,6 @@ class FakeDeunaApi extends DeunaApi {
   Future<BusinessDetail> business(String id) async => BusinessDetail.fromJson(businessJson());
 
   @override
-  Future<Availability> availability({
-    required String businessId,
-    required String serviceId,
-    required DateTime date,
-    String? staffId,
-  }) async {
-    calls.add('availability:$serviceId:${staffId ?? 'any'}');
-    final start = DateTime.utc(date.year, date.month, date.day, 15); // 9:00 en Costa Rica
-    return Availability(
-      open: true,
-      slots: [
-        for (var i = 0; i < 3; i++)
-          Slot(
-            startsAt: start.add(Duration(minutes: 30 * i)),
-            endsAt: start.add(Duration(minutes: 30 * i + 30)),
-            time: '',
-            staffIds: staffId == null ? const ['k1', 'k2'] : [staffId],
-          ),
-      ],
-    );
-  }
-
-  @override
   Future<Booking> booking(String id) async => Booking.fromJson(
     bookingJson(
       status: bookingStatus,
@@ -157,6 +135,84 @@ class FakeDeunaApi extends DeunaApi {
 
   @override
   Future<List<String>> favoriteIds() async => const [];
+
+  @override
+  Future<RebookSuggestion?> rebook() async => null;
+
+  @override
+  Future<int> unreadNotifications() async => 0;
+
+  @override
+  Future<List<WaitlistEntry>> myWaitlist() async => const [];
+
+  @override
+  Future<void> joinWaitlist({
+    required String businessId,
+    required String serviceId,
+    String? staffId,
+    required DateTime day,
+    int? fromMinute,
+    int? toMinute,
+  }) async => calls.add('waitlist:$businessId:${fromMinute ?? 0}-${toMinute ?? 1440}');
+
+  @override
+  Future<List<QuickSlot>> quickSlots({
+    required double lat,
+    required double lng,
+    required ServiceKind kind,
+    int radiusKm = 10,
+  }) async {
+    calls.add('quick:${kind.api}');
+    if (kind == ServiceKind.barba) return const [];
+    return [
+      QuickSlot(
+        businessId: 'b1',
+        businessName: 'Barbería de Prueba',
+        accentHue: 12,
+        distanceKm: 1.2,
+        ratingAverage: 4.6,
+        ratingCount: 8,
+        serviceId: 's1',
+        serviceName: 'Corte clásico',
+        priceCrc: 4000,
+        durationMinutes: 30,
+        startsAt: now.add(const Duration(hours: 2)),
+      ),
+    ];
+  }
+
+  /// Día sin espacios para probar la lista de espera.
+  bool fullDay = false;
+
+  @override
+  Future<Availability> availability({
+    required String businessId,
+    required String serviceId,
+    required DateTime date,
+    String? staffId,
+  }) async {
+    calls.add('availability:$serviceId:${staffId ?? 'any'}');
+    if (fullDay) return const Availability(open: true, slots: []);
+    final start = DateTime.utc(date.year, date.month, date.day, 15); // 9:00 en Costa Rica
+    return Availability(
+      open: true,
+      slots: [
+        for (var i = 0; i < 3; i++)
+          Slot(
+            startsAt: start.add(Duration(minutes: 30 * i)),
+            endsAt: start.add(Duration(minutes: 30 * i + 30)),
+            time: '',
+            staffIds: staffId == null ? const ['k1', 'k2'] : [staffId],
+          ),
+      ],
+    );
+  }
+}
+
+/// Fuente de ubicación fija para pruebas (sin pedir permisos).
+class FixedLocationService extends LocationService {
+  @override
+  Future<UserLocation> current() async => sanJoseCenter;
 }
 
 /// Overrides comunes: API falsa y token en memoria (sin sesión guardada).
@@ -164,4 +220,5 @@ List<Override> testOverrides(FakeDeunaApi api) => [
   deunaApiProvider.overrideWithValue(api),
   tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
   authTokenHolderProvider.overrideWithValue(AuthTokenHolder()),
+  locationServiceProvider.overrideWithValue(FixedLocationService()),
 ];

@@ -98,6 +98,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 validator: (v) => (v == null || v.isEmpty) ? 'Escribí tu contraseña.' : null,
               ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => context.push(AppRoutes.forgotPassword),
+                  child: const Text('¿Olvidaste tu contraseña?'),
+                ),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: DeunaSpace.md),
                 Text(

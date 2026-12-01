@@ -8,6 +8,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/business_cover.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/application/session_controller.dart';
+import '../../auth/presentation/account_screens.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -81,6 +82,20 @@ class _SignedInProfile extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: DeunaSpace.xl),
+              if (!user.emailVerified) ...[
+                const VerifyEmailBanner(),
+                const SizedBox(height: DeunaSpace.md),
+              ],
+              if (user.isAdmin)
+                Card(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_rounded),
+                    title: const Text('Panel de administración'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.go(AppRoutes.admin),
+                  ),
+                ),
               if (user.isOwner)
                 Card(
                   color: Theme.of(context).colorScheme.primaryContainer,
@@ -116,6 +131,41 @@ class _SignedInProfile extends ConsumerWidget {
                       title: const Text('Favoritos'),
                       onTap: () => context.go(AppRoutes.favorites),
                     ),
+                    const Divider(indent: 16, endIndent: 16),
+                    ListTile(
+                      leading: const Icon(Icons.notifications_none_rounded),
+                      title: const Text('Avisos'),
+                      onTap: () => context.push(AppRoutes.notifications),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: DeunaSpace.md),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('Términos y condiciones'),
+                      onTap: () => context.push(AppRoutes.terms),
+                    ),
+                    const Divider(indent: 16, endIndent: 16),
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: const Text('Privacidad'),
+                      onTap: () => context.push(AppRoutes.privacy),
+                    ),
+                    if (user.role == Role.customer) ...[
+                      const Divider(indent: 16, endIndent: 16),
+                      ListTile(
+                        leading: const Icon(Icons.delete_outline_rounded),
+                        title: const Text('Eliminar mi cuenta'),
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const _DeleteAccountDialog(),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -205,6 +255,71 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(onPressed: _busy ? null : _save, child: const Text('Guardar')),
+      ],
+    );
+  }
+}
+
+class _DeleteAccountDialog extends ConsumerStatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  ConsumerState<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider.notifier).deleteAccount(_password.text);
+      if (mounted) {
+        Navigator.pop(context);
+        context.go(AppRoutes.welcome);
+        showSnack(context, 'Tu cuenta fue eliminada.');
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('Eliminar mi cuenta'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Se cancelan tus citas futuras y se borran tus datos personales. No se puede deshacer.',
+          ),
+          const SizedBox(height: DeunaSpace.md),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Tu contraseña'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Volver')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: scheme.error),
+          onPressed: _busy ? null : _delete,
+          child: const Text('Eliminar'),
+        ),
       ],
     );
   }

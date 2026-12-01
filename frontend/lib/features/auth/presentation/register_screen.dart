@@ -25,6 +25,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
+  bool _accepted = false;
   ApiError? _error;
 
   @override
@@ -38,6 +39,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    if (!_accepted) {
+      setState(
+        () => _error = const ApiError(
+          code: 'TERMS',
+          message:
+              'Para crear la cuenta tenés que aceptar los términos y la política de privacidad.',
+        ),
+      );
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -137,6 +148,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 ),
                 validator: (v) => (v == null || v.length < 8) ? 'Mínimo 8 caracteres.' : null,
+              ),
+              const SizedBox(height: DeunaSpace.sm),
+              CheckboxListTile(
+                value: _accepted,
+                onChanged: (v) => setState(() => _accepted = v ?? false),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Acepto los términos y la política de privacidad'),
+                subtitle: Wrap(
+                  spacing: 4,
+                  children: [
+                    TextButton(
+                      onPressed: () => context.push(AppRoutes.terms),
+                      child: const Text('Ver términos'),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push(AppRoutes.privacy),
+                      child: const Text('Ver privacidad'),
+                    ),
+                  ],
+                ),
               ),
               if (_error != null && fields.isEmpty) ...[
                 const SizedBox(height: DeunaSpace.md),

@@ -85,6 +85,7 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
   late final _price = TextEditingController(text: widget.service?.priceCrc.toString());
   late int _duration = widget.service?.durationMinutes ?? 30;
   late bool _active = widget.service?.active ?? true;
+  late ServiceKind _kind = widget.service?.kind ?? ServiceKind.corte;
   bool _busy = false;
 
   @override
@@ -105,6 +106,7 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
         'durationMinutes': _duration,
         'priceCrc': int.parse(_price.text),
         'active': _active,
+        'kind': _kind.api,
       });
       ref.invalidate(ownerBusinessProvider);
       if (mounted) Navigator.pop(context);
@@ -181,6 +183,19 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
                       DropdownMenuItem(value: d, child: Text(formatDuration(d))),
                   ],
                   onChanged: (v) => setState(() => _duration = v ?? _duration),
+                ),
+                const SizedBox(height: DeunaSpace.md),
+                DropdownButtonFormField<ServiceKind>(
+                  initialValue: _kind,
+                  decoration: const InputDecoration(
+                    labelText: 'Tipo de servicio',
+                    helperText: 'Para que aparezca en "De una" junto a servicios parecidos.',
+                  ),
+                  items: [
+                    for (final k in ServiceKind.values)
+                      DropdownMenuItem(value: k, child: Text(k.label)),
+                  ],
+                  onChanged: (v) => setState(() => _kind = v ?? _kind),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

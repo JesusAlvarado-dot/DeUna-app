@@ -41,6 +41,7 @@ class MyBookingsScreen extends ConsumerWidget {
               children: [
                 _BookingList(
                   items: upcoming,
+                  header: const _WaitlistSection(),
                   empty: MessageView(
                     icon: Icons.event_available_rounded,
                     title: 'No tenés citas próximas',
@@ -69,21 +70,31 @@ class MyBookingsScreen extends ConsumerWidget {
 }
 
 class _BookingList extends ConsumerWidget {
-  const _BookingList({required this.items, required this.empty});
+  const _BookingList({required this.items, required this.empty, this.header});
 
   final List<Booking> items;
   final Widget empty;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (items.isEmpty) return empty;
+    final waiting = header != null && (ref.watch(myWaitlistProvider).value ?? const []).isNotEmpty;
+    if (items.isEmpty && !waiting) return empty;
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(myBookingsProvider),
-      child: ListView.separated(
+      onRefresh: () async {
+        ref.invalidate(myBookingsProvider);
+        ref.invalidate(myWaitlistProvider);
+      },
+      child: ListView(
         padding: const EdgeInsets.symmetric(vertical: DeunaSpace.lg),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: DeunaSpace.md),
-        itemBuilder: (_, i) => ContentWidth(child: _BookingCard(booking: items[i])),
+        children: [
+          if (header != null) ContentWidth(child: header!),
+          for (final b in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DeunaSpace.md),
+              child: ContentWidth(child: _BookingCard(booking: b)),
+            ),
+        ],
       ),
     );
   }
@@ -303,6 +314,60 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
             onPressed: _rating == 0 || _busy ? null : _submit,
             child: const Text('Publicar reseña'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Listas de espera activas del cliente (arriba de las próximas citas).
+class _WaitlistSection extends ConsumerWidget {
+  const _WaitlistSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = ref.watch(myWaitlistProvider).value ?? const <WaitlistEntry>[];
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: DeunaSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('En lista de espera', style: text.titleMedium),
+          const SizedBox(height: DeunaSpace.sm),
+          for (final e in entries)
+            Card(
+              color: e.notified ? scheme.secondaryContainer : null,
+              child: ListTile(
+                leading: Icon(
+                  e.notified ? Icons.bolt_rounded : Icons.hourglass_top_rounded,
+                  color: e.notified ? scheme.secondary : scheme.onSurfaceVariant,
+                ),
+                title: Text('${e.businessName} · ${e.serviceName}'),
+                subtitle: Text(
+                  e.notified
+                      ? '¡Se liberó un espacio! Apartalo antes que otra persona.'
+                      : '${capitalize(formatLongDate(e.day))}, '
+                            '${formatMinuteOfDay(e.fromMinute)} – ${formatMinuteOfDay(e.toMinute % 1440 == 0 && e.toMinute > 0 ? 1439 : e.toMinute)}'
+                            '${e.staffName != null ? ' · con ${e.staffName}' : ''}',
+                ),
+                onTap: () => context.push(AppRoutes.book(e.businessId)),
+                trailing: IconButton(
+                  tooltip: 'Salir de la lista',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () async {
+                    try {
+                      await ref.read(deunaApiProvider).leaveWaitlist(e.id);
+                      ref.invalidate(myWaitlistProvider);
+                    } catch (error) {
+                      if (context.mounted) showError(context, error);
+                    }
+                  },
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -145,7 +145,15 @@ class _StatsGrid extends StatelessWidget {
         Icons.percent_rounded,
         'Comisión DEUNA ($percent %)',
         formatColones(s.monthCommissionCrc),
-        footnote: 'Estimada · sin cobros reales todavía',
+        footnote: s.monthSubsidized > 0
+            ? 'La promoción cubrió ${s.monthSubsidized} citas (${formatColones(s.monthSubsidyCrc)})'
+            : 'Registrada · sin cobros automáticos',
+      ),
+      _Stat(
+        Icons.person_off_outlined,
+        'Ausencias del mes',
+        '${s.monthNoShows}',
+        footnote: 'Los recordatorios ayudan a bajarlas',
       ),
       _Stat(
         Icons.star_rounded,

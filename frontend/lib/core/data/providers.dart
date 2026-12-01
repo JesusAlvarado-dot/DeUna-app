@@ -25,6 +25,11 @@ final myBookingsProvider = FutureProvider.autoDispose<List<Booking>>((ref) {
   return ref.watch(deunaApiProvider).myBookings();
 });
 
+final myWaitlistProvider = FutureProvider.autoDispose<List<WaitlistEntry>>((ref) {
+  if (ref.watch(currentUserProvider) == null) return const [];
+  return ref.watch(deunaApiProvider).myWaitlist();
+});
+
 final bookingProvider = FutureProvider.autoDispose.family<Booking, String>(
   (ref, id) => ref.watch(deunaApiProvider).booking(id),
 );

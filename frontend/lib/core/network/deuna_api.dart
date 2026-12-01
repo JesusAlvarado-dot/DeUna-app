@@ -48,6 +48,7 @@ class DeunaApi {
       'email': email,
       'password': password,
       'fullName': fullName,
+      'acceptTerms': true,
       if (phone != null && phone.isNotEmpty) 'phone': phone,
     });
     return (token: j['accessToken'] as String, user: AppUser.fromJson(j['user'] as Json));
@@ -207,6 +208,152 @@ class DeunaApi {
   );
 
   Future<void> deleteStaff(String id) => _call(() => _dio.delete<void>('/api/v1/owner/staff/$id'));
+
+  // ---------- Cuenta ----------
+
+  Future<AppUser> verifyEmail(String token) async =>
+      AppUser.fromJson(await _post('/api/v1/auth/verify-email', {'token': token}));
+
+  Future<void> resendVerification() =>
+      _call(() => _dio.post<void>('/api/v1/auth/resend-verification'));
+
+  Future<void> forgotPassword(String email) =>
+      _call(() => _dio.post<void>('/api/v1/auth/forgot-password', data: {'email': email}));
+
+  Future<({String token, AppUser user})> resetPassword(String token, String password) async {
+    final j = await _post('/api/v1/auth/reset-password', {'token': token, 'password': password});
+    return (token: j['accessToken'] as String, user: AppUser.fromJson(j['user'] as Json));
+  }
+
+  Future<void> deleteAccount(String password) =>
+      _call(() => _dio.delete<void>('/api/v1/me', data: {'password': password}));
+
+  // ---------- Agendar distinto ----------
+
+  Future<List<QuickSlot>> quickSlots({
+    required double lat,
+    required double lng,
+    required ServiceKind kind,
+    int radiusKm = 10,
+  }) async => (await _getList('/api/v1/businesses/quick-slots', {
+    'lat': lat,
+    'lng': lng,
+    'kind': kind.api,
+    'radiusKm': radiusKm,
+  })).map((e) => QuickSlot.fromJson(e as Json)).toList();
+
+  /// Null si no hay historial suficiente (la API responde 204).
+  Future<RebookSuggestion?> rebook() => _call(() async {
+    final response = await _dio.get<Json>('/api/v1/me/rebook');
+    final data = response.data;
+    return response.statusCode == 204 || data == null ? null : RebookSuggestion.fromJson(data);
+  });
+
+  Future<void> joinWaitlist({
+    required String businessId,
+    required String serviceId,
+    String? staffId,
+    required DateTime day,
+    int? fromMinute,
+    int? toMinute,
+  }) => _call(
+    () => _dio.post<void>(
+      '/api/v1/waitlist',
+      data: {
+        'businessId': businessId,
+        'serviceId': serviceId,
+        'staffId': ?staffId,
+        'day': isoDate(day),
+        'fromMinute': ?fromMinute,
+        'toMinute': ?toMinute,
+      },
+    ),
+  );
+
+  Future<List<WaitlistEntry>> myWaitlist() async => (await _getList(
+    '/api/v1/me/waitlist',
+  )).map((e) => WaitlistEntry.fromJson(e as Json)).toList();
+
+  Future<void> leaveWaitlist(String id) => _call(() => _dio.delete<void>('/api/v1/waitlist/$id'));
+
+  Future<Booking> confirmAttendance(String bookingId) async =>
+      Booking.fromJson(await _post('/api/v1/bookings/$bookingId/attendance'));
+
+  // ---------- Avisos ----------
+
+  Future<List<AppNotification>> notifications() async => (await _getList(
+    '/api/v1/me/notifications',
+  )).map((e) => AppNotification.fromJson(e as Json)).toList();
+
+  Future<int> unreadNotifications() async =>
+      ((await _get('/api/v1/me/notifications/unread-count'))['unread'] as num).toInt();
+
+  Future<void> markNotificationsRead() =>
+      _call(() => _dio.post<void>('/api/v1/me/notifications/read-all'));
+
+  // ---------- Fotos del negocio ----------
+
+  Future<Photo> uploadPhoto(List<int> bytes, String filename, String caption) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
+      'caption': caption,
+    });
+    return Photo.fromJson(
+      await _call(() async => (await _dio.post<Json>('/api/v1/owner/photos', data: form)).data!),
+    );
+  }
+
+  Future<void> deletePhoto(String id) => _call(() => _dio.delete<void>('/api/v1/owner/photos/$id'));
+
+  // ---------- Administración ----------
+
+  Future<AdminOverview> adminOverview() async =>
+      AdminOverview.fromJson(await _get('/api/v1/admin/overview'));
+
+  Future<List<AdminBusiness>> adminBusinesses({String? status}) async => (await _getList(
+    '/api/v1/admin/businesses',
+    {'status': ?status},
+  )).map((e) => AdminBusiness.fromJson(e as Json)).toList();
+
+  Future<void> adminCreateBusiness(Json body) =>
+      _call(() => _dio.post<void>('/api/v1/admin/businesses', data: body));
+
+  Future<void> adminSetBusinessStatus(String id, {required bool approve}) => _call(
+    () => _dio.post<void>('/api/v1/admin/businesses/$id/${approve ? 'approve' : 'suspend'}'),
+  );
+
+  Future<List<AdminUser>> adminUsers({String? query}) async => (await _getList(
+    '/api/v1/admin/users',
+    {'q': ?query},
+  )).map((e) => AdminUser.fromJson(e as Json)).toList();
+
+  Future<List<AdminBooking>> adminBookings({String? status}) async => (await _getList(
+    '/api/v1/admin/bookings',
+    {'status': ?status},
+  )).map((e) => AdminBooking.fromJson(e as Json)).toList();
+
+  Future<void> adminSetCategory(String slug, bool active) =>
+      _call(() => _dio.put<void>('/api/v1/admin/categories/$slug', data: {'active': active}));
+
+  Future<int> adminCommission() async =>
+      ((await _get('/api/v1/admin/settings'))['commissionBasisPoints'] as num).toInt();
+
+  Future<void> adminSetCommission(int basisPoints) => _call(
+    () => _dio.put<void>('/api/v1/admin/settings', data: {'commissionBasisPoints': basisPoints}),
+  );
+
+  Future<List<Promotion>> adminPromotions() async => (await _getList(
+    '/api/v1/admin/promotions',
+  )).map((e) => Promotion.fromJson(e as Json)).toList();
+
+  Future<void> adminUpdatePromotion(String id, Json body) =>
+      _call(() => _dio.put<void>('/api/v1/admin/promotions/$id', data: body));
+
+  Future<void> adminEnroll(String promotionId, String businessId, {required bool enroll}) => _call(
+    () => enroll
+        ? _dio.post<void>('/api/v1/admin/promotions/$promotionId/businesses/$businessId')
+        : _dio.delete<void>('/api/v1/admin/promotions/$promotionId/businesses/$businessId'),
+  );
 }
 
 final deunaApiProvider = Provider<DeunaApi>((ref) => DeunaApi(ref.watch(dioProvider)));

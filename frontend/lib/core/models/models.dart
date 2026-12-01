@@ -30,6 +30,7 @@ class AppUser {
     required this.phone,
     required this.role,
     required this.businessId,
+    this.emailVerified = true,
   });
 
   factory AppUser.fromJson(Json j) => AppUser(
@@ -39,6 +40,7 @@ class AppUser {
     phone: j['phone'] as String?,
     role: _role(j['role'] as String),
     businessId: j['businessId'] as String?,
+    emailVerified: (j['emailVerified'] as bool?) ?? true,
   );
 
   final String id;
@@ -47,8 +49,10 @@ class AppUser {
   final String? phone;
   final Role role;
   final String? businessId;
+  final bool emailVerified;
 
   bool get isOwner => role == Role.businessOwner;
+  bool get isAdmin => role == Role.admin;
   String get firstName => fullName.split(' ').first;
 }
 
@@ -181,6 +185,7 @@ class ServiceItem {
     required this.durationMinutes,
     required this.priceCrc,
     this.active = true,
+    this.kind = ServiceKind.otro,
   });
 
   factory ServiceItem.fromJson(Json j) => ServiceItem(
@@ -190,6 +195,7 @@ class ServiceItem {
     durationMinutes: _int(j['durationMinutes']),
     priceCrc: _int(j['priceCrc']),
     active: (j['active'] as bool?) ?? true,
+    kind: ServiceKind.parse(j['kind'] as String?),
   );
 
   final String id;
@@ -198,6 +204,25 @@ class ServiceItem {
   final int durationMinutes;
   final int priceCrc;
   final bool active;
+  final ServiceKind kind;
+}
+
+/// Tipo de servicio común entre barberías (para comparar y para "De una").
+enum ServiceKind {
+  corte('CORTE', 'Corte'),
+  fade('FADE', 'Fade'),
+  corteBarba('CORTE_BARBA', 'Corte + barba'),
+  barba('BARBA', 'Barba'),
+  nino('NINO', 'Niño'),
+  otro('OTRO', 'Otro');
+
+  const ServiceKind(this.api, this.label);
+
+  final String api;
+  final String label;
+
+  static ServiceKind parse(String? value) =>
+      ServiceKind.values.firstWhere((k) => k.api == value, orElse: () => ServiceKind.otro);
 }
 
 class StaffItem {
@@ -394,12 +419,14 @@ class Availability {
   final List<Slot> slots;
 }
 
-enum BookingStatus { held, pending, confirmed, completed, cancelled, rejected, expired }
+enum BookingStatus { held, pending, confirmed, completed, cancelled, rejected, expired, noShow }
 
-BookingStatus _status(String v) => BookingStatus.values.firstWhere(
-  (s) => s.name.toUpperCase() == v,
-  orElse: () => BookingStatus.expired,
-);
+BookingStatus _status(String v) => v == 'NO_SHOW'
+    ? BookingStatus.noShow
+    : BookingStatus.values.firstWhere(
+        (s) => s.name.toUpperCase() == v,
+        orElse: () => BookingStatus.expired,
+      );
 
 extension BookingStatusLabel on BookingStatus {
   String get label => switch (this) {
@@ -410,6 +437,7 @@ extension BookingStatusLabel on BookingStatus {
     BookingStatus.cancelled => 'Cancelada',
     BookingStatus.rejected => 'Rechazada',
     BookingStatus.expired => 'Vencida',
+    BookingStatus.noShow => 'No llegó',
   };
 
   bool get isUpcoming =>
@@ -439,6 +467,8 @@ class Booking {
     required this.canReview,
     required this.reviewed,
     required this.serverTime,
+    this.canConfirmAttendance = false,
+    this.attendanceConfirmed = false,
   });
 
   factory Booking.fromJson(Json j) => Booking(
@@ -461,6 +491,8 @@ class Booking {
     canReview: j['canReview'] as bool,
     reviewed: j['reviewed'] as bool,
     serverTime: _instant(j['serverTime']),
+    canConfirmAttendance: (j['canConfirmAttendance'] as bool?) ?? false,
+    attendanceConfirmed: (j['attendanceConfirmed'] as bool?) ?? false,
   );
 
   final String id;
@@ -481,6 +513,8 @@ class Booking {
   final bool canCancel;
   final bool canReview;
   final bool reviewed;
+  final bool canConfirmAttendance;
+  final bool attendanceConfirmed;
 
   /// Hora del servidor al responder: el contador de la retención se calcula contra ella,
   /// no contra el reloj del teléfono (que puede estar desfasado).
@@ -567,6 +601,10 @@ class OwnerBooking {
     required this.endsAt,
     required this.holdExpiresAt,
     required this.notes,
+    this.attendanceConfirmed = false,
+    this.customerNoShows = 0,
+    this.commissionCrc,
+    this.subsidized = false,
   });
 
   factory OwnerBooking.fromJson(Json j) => OwnerBooking(
@@ -583,8 +621,16 @@ class OwnerBooking {
     endsAt: _instant(j['endsAt']),
     holdExpiresAt: _instantOrNull(j['holdExpiresAt']),
     notes: j['notes'] as String?,
+    attendanceConfirmed: (j['attendanceConfirmed'] as bool?) ?? false,
+    customerNoShows: (j['customerNoShows'] as num?)?.toInt() ?? 0,
+    commissionCrc: (j['commissionCrc'] as num?)?.toInt(),
+    subsidized: (j['subsidized'] as bool?) ?? false,
   );
 
+  final bool attendanceConfirmed;
+  final int customerNoShows;
+  final int? commissionCrc;
+  final bool subsidized;
   final String id;
   final BookingStatus status;
   final String customerName;
@@ -611,6 +657,9 @@ class OwnerStats {
     required this.monthCommissionCrc,
     required this.ratingAverage,
     required this.ratingCount,
+    this.monthSubsidized = 0,
+    this.monthSubsidyCrc = 0,
+    this.monthNoShows = 0,
   });
 
   factory OwnerStats.fromJson(Json j) => OwnerStats(
@@ -623,8 +672,14 @@ class OwnerStats {
     monthCommissionCrc: _int(j['monthCommissionCrc']),
     ratingAverage: _double(j['ratingAverage']),
     ratingCount: _int(j['ratingCount']),
+    monthSubsidized: (j['monthSubsidized'] as num?)?.toInt() ?? 0,
+    monthSubsidyCrc: (j['monthSubsidyCrc'] as num?)?.toInt() ?? 0,
+    monthNoShows: (j['monthNoShows'] as num?)?.toInt() ?? 0,
   );
 
+  final int monthSubsidized;
+  final int monthSubsidyCrc;
+  final int monthNoShows;
   final int todayBookings;
   final int pendingRequests;
   final int next7DaysBookings;
@@ -634,4 +689,357 @@ class OwnerStats {
   final int monthCommissionCrc;
   final double? ratingAverage;
   final int ratingCount;
+}
+
+// ---------- Agendar distinto ----------
+
+/// Un espacio de "De una": el más próximo de una barbería cercana.
+class QuickSlot {
+  const QuickSlot({
+    required this.businessId,
+    required this.businessName,
+    required this.accentHue,
+    required this.distanceKm,
+    required this.ratingAverage,
+    required this.ratingCount,
+    required this.serviceId,
+    required this.serviceName,
+    required this.priceCrc,
+    required this.durationMinutes,
+    required this.startsAt,
+  });
+
+  factory QuickSlot.fromJson(Json j) => QuickSlot(
+    businessId: j['businessId'] as String,
+    businessName: j['businessName'] as String,
+    accentHue: _int(j['accentHue']),
+    distanceKm: _double(j['distanceKm']),
+    ratingAverage: _double(j['ratingAverage']),
+    ratingCount: _int(j['ratingCount']),
+    serviceId: j['serviceId'] as String,
+    serviceName: j['serviceName'] as String,
+    priceCrc: _int(j['priceCrc']),
+    durationMinutes: _int(j['durationMinutes']),
+    startsAt: _instant(j['startsAt']),
+  );
+
+  final String businessId;
+  final String businessName;
+  final int accentHue;
+  final double? distanceKm;
+  final double? ratingAverage;
+  final int ratingCount;
+  final String serviceId;
+  final String serviceName;
+  final int priceCrc;
+  final int durationMinutes;
+  final DateTime startsAt;
+}
+
+/// Sugerencia para repetir el último corte.
+class RebookSuggestion {
+  const RebookSuggestion({
+    required this.businessId,
+    required this.businessName,
+    required this.accentHue,
+    required this.serviceId,
+    required this.serviceName,
+    required this.priceCrc,
+    required this.staffId,
+    required this.staffName,
+    required this.sameStaff,
+    required this.everyDays,
+    required this.startsAt,
+  });
+
+  factory RebookSuggestion.fromJson(Json j) => RebookSuggestion(
+    businessId: j['businessId'] as String,
+    businessName: j['businessName'] as String,
+    accentHue: _int(j['accentHue']),
+    serviceId: j['serviceId'] as String,
+    serviceName: j['serviceName'] as String,
+    priceCrc: _int(j['priceCrc']),
+    staffId: j['staffId'] as String?,
+    staffName: j['staffName'] as String?,
+    sameStaff: j['sameStaff'] as bool,
+    everyDays: _int(j['everyDays']),
+    startsAt: _instant(j['startsAt']),
+  );
+
+  final String businessId;
+  final String businessName;
+  final int accentHue;
+  final String serviceId;
+  final String serviceName;
+  final int priceCrc;
+  final String? staffId;
+  final String? staffName;
+  final bool sameStaff;
+  final int everyDays;
+  final DateTime startsAt;
+}
+
+class WaitlistEntry {
+  const WaitlistEntry({
+    required this.id,
+    required this.businessId,
+    required this.businessName,
+    required this.serviceName,
+    required this.staffName,
+    required this.day,
+    required this.fromMinute,
+    required this.toMinute,
+    required this.notified,
+  });
+
+  factory WaitlistEntry.fromJson(Json j) => WaitlistEntry(
+    id: j['id'] as String,
+    businessId: j['businessId'] as String,
+    businessName: j['businessName'] as String,
+    serviceName: j['serviceName'] as String,
+    staffName: j['staffName'] as String?,
+    day: DateTime.parse(j['day'] as String),
+    fromMinute: _int(j['fromMinute']),
+    toMinute: _int(j['toMinute']),
+    notified: j['status'] == 'NOTIFIED',
+  );
+
+  final String id;
+  final String businessId;
+  final String businessName;
+  final String serviceName;
+  final String? staffName;
+  final DateTime day;
+  final int fromMinute;
+  final int toMinute;
+  final bool notified;
+}
+
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.link,
+    required this.read,
+    required this.createdAt,
+  });
+
+  factory AppNotification.fromJson(Json j) => AppNotification(
+    id: j['id'] as String,
+    type: j['type'] as String,
+    title: j['title'] as String,
+    body: j['body'] as String,
+    link: j['link'] as String?,
+    read: j['read'] as bool,
+    createdAt: _instant(j['createdAt']),
+  );
+
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final String? link;
+  final bool read;
+  final DateTime createdAt;
+}
+
+// ---------- Administración ----------
+
+class AdminOverview {
+  const AdminOverview({
+    required this.usersByRole,
+    required this.businessesByStatus,
+    required this.monthBookingsByStatus,
+    required this.monthRevenueCrc,
+    required this.monthCommissionCrc,
+    required this.monthSubsidyCrc,
+    required this.monthSubsidized,
+    required this.newCustomersThisMonth,
+  });
+
+  factory AdminOverview.fromJson(Json j) {
+    Map<String, int> counts(Object? v) => {
+      for (final e in ((v as Map?) ?? const {}).entries) e.key.toString(): _int(e.value),
+    };
+    return AdminOverview(
+      usersByRole: counts(j['usersByRole']),
+      businessesByStatus: counts(j['businessesByStatus']),
+      monthBookingsByStatus: counts(j['monthBookingsByStatus']),
+      monthRevenueCrc: _int(j['monthRevenueCrc']),
+      monthCommissionCrc: _int(j['monthCommissionCrc']),
+      monthSubsidyCrc: _int(j['monthSubsidyCrc']),
+      monthSubsidized: _int(j['monthSubsidized']),
+      newCustomersThisMonth: _int(j['newCustomersThisMonth']),
+    );
+  }
+
+  final Map<String, int> usersByRole;
+  final Map<String, int> businessesByStatus;
+  final Map<String, int> monthBookingsByStatus;
+  final int monthRevenueCrc;
+  final int monthCommissionCrc;
+  final int monthSubsidyCrc;
+  final int monthSubsidized;
+  final int newCustomersThisMonth;
+}
+
+class AdminBusiness {
+  const AdminBusiness({
+    required this.id,
+    required this.name,
+    required this.status,
+    required this.area,
+    required this.ownerName,
+    required this.ownerEmail,
+    required this.ratingAverage,
+    required this.ratingCount,
+    required this.monthCompleted,
+    required this.inPromotion,
+  });
+
+  factory AdminBusiness.fromJson(Json j) => AdminBusiness(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    status: j['status'] as String,
+    area: (j['area'] as String?) ?? '',
+    ownerName: j['ownerName'] as String,
+    ownerEmail: j['ownerEmail'] as String,
+    ratingAverage: _double(j['ratingAverage']),
+    ratingCount: _int(j['ratingCount']),
+    monthCompleted: _int(j['monthCompleted']),
+    inPromotion: j['inPromotion'] as bool,
+  );
+
+  final String id;
+  final String name;
+  final String status;
+  final String area;
+  final String ownerName;
+  final String ownerEmail;
+  final double? ratingAverage;
+  final int ratingCount;
+  final int monthCompleted;
+  final bool inPromotion;
+}
+
+class AdminUser {
+  const AdminUser({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.role,
+    required this.emailVerified,
+    required this.createdAt,
+  });
+
+  factory AdminUser.fromJson(Json j) => AdminUser(
+    id: j['id'] as String,
+    fullName: j['fullName'] as String,
+    email: j['email'] as String,
+    role: j['role'] as String,
+    emailVerified: j['emailVerified'] as bool,
+    createdAt: _instant(j['createdAt']),
+  );
+
+  final String id;
+  final String fullName;
+  final String email;
+  final String role;
+  final bool emailVerified;
+  final DateTime createdAt;
+}
+
+class AdminBooking {
+  const AdminBooking({
+    required this.id,
+    required this.status,
+    required this.businessName,
+    required this.customerName,
+    required this.serviceName,
+    required this.priceCrc,
+    required this.commissionCrc,
+    required this.subsidized,
+    required this.startsAt,
+  });
+
+  factory AdminBooking.fromJson(Json j) => AdminBooking(
+    id: j['id'] as String,
+    status: _status(j['status'] as String),
+    businessName: j['businessName'] as String,
+    customerName: j['customerName'] as String,
+    serviceName: j['serviceName'] as String,
+    priceCrc: _int(j['priceCrc']),
+    commissionCrc: (j['commissionCrc'] as num?)?.toInt(),
+    subsidized: j['subsidized'] as bool,
+    startsAt: _instant(j['startsAt']),
+  );
+
+  final String id;
+  final BookingStatus status;
+  final String businessName;
+  final String customerName;
+  final String serviceName;
+  final int priceCrc;
+  final int? commissionCrc;
+  final bool subsidized;
+  final DateTime startsAt;
+}
+
+class Promotion {
+  const Promotion({
+    required this.id,
+    required this.name,
+    required this.active,
+    required this.startsOn,
+    required this.endsOn,
+    required this.maxBusinesses,
+    required this.maxPerBusinessMonth,
+    required this.maxPerMonth,
+    required this.maxTotal,
+    required this.subsidyBudgetCrc,
+    required this.launchBudgetCrc,
+    required this.subsidizedThisMonth,
+    required this.subsidizedTotal,
+    required this.subsidySpentCrc,
+    required this.subsidyRemainingCrc,
+    required this.businesses,
+  });
+
+  factory Promotion.fromJson(Json j) => Promotion(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    active: j['active'] as bool,
+    startsOn: DateTime.parse(j['startsOn'] as String),
+    endsOn: DateTime.parse(j['endsOn'] as String),
+    maxBusinesses: _int(j['maxBusinesses']),
+    maxPerBusinessMonth: _int(j['maxPerBusinessMonth']),
+    maxPerMonth: _int(j['maxPerMonth']),
+    maxTotal: _int(j['maxTotal']),
+    subsidyBudgetCrc: _int(j['subsidyBudgetCrc']),
+    launchBudgetCrc: _int(j['launchBudgetCrc']),
+    subsidizedThisMonth: _int(j['subsidizedThisMonth']),
+    subsidizedTotal: _int(j['subsidizedTotal']),
+    subsidySpentCrc: _int(j['subsidySpentCrc']),
+    subsidyRemainingCrc: _int(j['subsidyRemainingCrc']),
+    businesses: _list(j['businesses'], (b) => (id: b['id'] as String, name: b['name'] as String)),
+  );
+
+  final String id;
+  final String name;
+  final bool active;
+  final DateTime startsOn;
+  final DateTime endsOn;
+  final int maxBusinesses;
+  final int maxPerBusinessMonth;
+  final int maxPerMonth;
+  final int maxTotal;
+  final int subsidyBudgetCrc;
+  final int launchBudgetCrc;
+  final int subsidizedThisMonth;
+  final int subsidizedTotal;
+  final int subsidySpentCrc;
+  final int subsidyRemainingCrc;
+  final List<({String id, String name})> businesses;
 }

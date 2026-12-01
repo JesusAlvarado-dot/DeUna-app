@@ -11,7 +11,10 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/deuna_logo.dart';
 import '../../auth/application/session_controller.dart';
+import '../../auth/presentation/account_screens.dart';
+import '../../notifications/notifications_screen.dart';
 import '../application/explore_controller.dart';
+import 'explore_highlights.dart';
 import 'business_card.dart';
 
 /// Inicio: buscador, ubicación, categorías, orden/filtros y listado de barberías cercanas.
@@ -81,6 +84,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           if (!Breakpoints.isWide(context)) const DeunaLogo(size: 24),
                           const Spacer(),
                           _LocationChip(location: location),
+                          const NotificationsBell(),
                         ],
                       ),
                       const SizedBox(height: DeunaSpace.xl),
@@ -115,6 +119,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                 ),
                         ),
                       ),
+                      const SizedBox(height: DeunaSpace.lg),
+                      const SizedBox(height: DeunaSpace.md),
+                      const VerifyEmailBanner(),
+                      const SizedBox(height: DeunaSpace.md),
+                      const DeUnaCard(),
+                      const RebookCard(),
                       const SizedBox(height: DeunaSpace.lg),
                       const _CategoryStrip(),
                       if (demo) ...[const SizedBox(height: DeunaSpace.lg), const DemoBanner()],
