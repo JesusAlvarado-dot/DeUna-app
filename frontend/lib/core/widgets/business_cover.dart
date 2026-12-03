@@ -15,6 +15,7 @@ class BusinessCover extends StatelessWidget {
     this.caption,
     this.imageUrl,
     this.compact = false,
+    this.showMonogram = true,
   });
 
   final String name;
@@ -22,6 +23,7 @@ class BusinessCover extends StatelessWidget {
   final String? caption;
   final String? imageUrl;
   final bool compact;
+  final bool showMonogram;
 
   static Color accent(int hue, {double lightness = 0.42}) =>
       HSLColor.fromAHSL(1, hue.toDouble() % 360, 0.55, lightness).toColor();
@@ -59,17 +61,18 @@ class BusinessCover extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.10),
             ),
           ),
-          Positioned(
-            left: compact ? 14 : 20,
-            top: compact ? 12 : 18,
-            child: Text(
-              initials(name),
-              style: (compact ? text.headlineSmall : text.displaySmall)?.copyWith(
-                color: Colors.white.withValues(alpha: 0.92),
-                fontWeight: FontWeight.w800,
+          if (showMonogram)
+            Positioned(
+              left: compact ? 14 : 20,
+              top: compact ? 12 : 18,
+              child: Text(
+                initials(name),
+                style: (compact ? text.headlineSmall : text.displaySmall)?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-          ),
           if (caption != null)
             Positioned(
               left: 16,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,10 +37,21 @@ class BusinessScreen extends ConsumerWidget {
   }
 }
 
-class _BusinessView extends StatelessWidget {
+class _BusinessView extends StatefulWidget {
   const _BusinessView({required this.business});
 
   final BusinessDetail business;
+
+  @override
+  State<_BusinessView> createState() => _BusinessViewState();
+}
+
+class _BusinessViewState extends State<_BusinessView> {
+  /// La barra superior pasa de la portada (oscura) al fondo crema al hacer scroll:
+  /// la hora y los íconos del sistema cambian de claro a oscuro para seguir legibles.
+  bool _collapsed = false;
+
+  BusinessDetail get business => widget.business;
 
   @override
   Widget build(BuildContext context) {
@@ -48,144 +60,155 @@ class _BusinessView extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.tablet;
 
+    final collapseAt = (wide ? 340 : 260) - kToolbarHeight - MediaQuery.paddingOf(context).top;
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: wide ? 340 : 260,
-            backgroundColor: scheme.surface,
-            leading: Padding(
-              padding: const EdgeInsets.all(6),
-              child: IconButton.filled(
-                tooltip: 'Volver',
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: DeunaColors.ink,
+      body: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) {
+          final collapsed = n.metrics.pixels > collapseAt;
+          if (n.depth == 0 && collapsed != _collapsed) setState(() => _collapsed = collapsed);
+          return false;
+        },
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              systemOverlayStyle: _collapsed
+                  ? SystemUiOverlayStyle.dark
+                  : SystemUiOverlayStyle.light,
+              pinned: true,
+              expandedHeight: wide ? 340 : 260,
+              backgroundColor: scheme.surface,
+              leading: Padding(
+                padding: const EdgeInsets.all(6),
+                child: IconButton.filled(
+                  tooltip: 'Volver',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: DeunaColors.ink,
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.explore),
                 ),
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.explore),
               ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FavoriteButton(businessId: b.id, onLight: true),
+                ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(background: _Gallery(business: b)),
             ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FavoriteButton(businessId: b.id, onLight: true),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(background: _Gallery(business: b)),
-          ),
-          SliverToBoxAdapter(
-            child: ContentWidth(
-              maxWidth: 820,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: DeunaSpace.xl),
-                  Text(b.name, style: text.headlineLarge),
-                  const SizedBox(height: DeunaSpace.sm),
-                  Wrap(
-                    spacing: 14,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => context.push(AppRoutes.reviews(b.id)),
-                        child: RatingBadge(average: b.ratingAverage, count: b.ratingCount),
-                      ),
-                      _OpenNow(open: b.openNow),
-                    ],
-                  ),
-                  const SizedBox(height: DeunaSpace.md),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.place_outlined, size: 18, color: scheme.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          b.fullAddress,
-                          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (b.phone != null) ...[
-                    const SizedBox(height: 6),
-                    Row(
+            SliverToBoxAdapter(
+              child: ContentWidth(
+                maxWidth: 820,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: DeunaSpace.xl),
+                    Text(b.name, style: text.headlineLarge),
+                    const SizedBox(height: DeunaSpace.sm),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Icon(Icons.phone_outlined, size: 18, color: scheme.onSurfaceVariant),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => context.push(AppRoutes.reviews(b.id)),
+                          child: RatingBadge(average: b.ratingAverage, count: b.ratingCount),
+                        ),
+                        _OpenNow(open: b.openNow),
+                      ],
+                    ),
+                    const SizedBox(height: DeunaSpace.md),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.place_outlined, size: 18, color: scheme.onSurfaceVariant),
                         const SizedBox(width: 6),
-                        SelectableText(
-                          b.phone!,
-                          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                        Expanded(
+                          child: Text(
+                            b.fullAddress,
+                            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                  if (b.description != null) ...[
-                    const SizedBox(height: DeunaSpace.lg),
-                    Text(b.description!, style: text.bodyLarge),
-                  ],
-                  const SizedBox(height: DeunaSpace.xxl),
-                  const SectionHeader('Servicios y precios'),
-                  for (final s in b.services) _ServiceRow(business: b, service: s),
-                  const SizedBox(height: DeunaSpace.xxl),
-                  const SectionHeader('Barberos'),
-                  _StaffStrip(business: b),
-                  const SizedBox(height: DeunaSpace.xxl),
-                  SectionHeader(
-                    'Reseñas verificadas',
-                    trailing: b.ratingCount > 0
-                        ? TextButton(
-                            onPressed: () => context.push(AppRoutes.reviews(b.id)),
-                            child: Text('Ver las ${b.ratingCount}'),
-                          )
-                        : null,
-                  ),
-                  if (b.recentReviews.isEmpty)
-                    Text(
-                      'Todavía no tiene reseñas. Solo quien completa una cita puede reseñar.',
-                      style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                    )
-                  else
-                    for (final r in b.recentReviews)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: DeunaSpace.md),
-                        child: ReviewTile(review: r),
-                      ),
-                  const SizedBox(height: DeunaSpace.xxl),
-                  const SectionHeader('Horario'),
-                  _HoursTable(hours: b.hours),
-                  const SizedBox(height: DeunaSpace.xxl),
-                  const SectionHeader('Ubicación'),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(DeunaRadius.lg),
-                    child: SizedBox(
-                      height: 200,
-                      child: DeunaMap(
-                        centerLatitude: b.latitude,
-                        centerLongitude: b.longitude,
-                        zoom: 15,
-                        interactive: false,
-                        pins: [
-                          MapPin(
-                            id: b.id,
-                            latitude: b.latitude,
-                            longitude: b.longitude,
-                            label: b.name,
+                    if (b.phone != null) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(Icons.phone_outlined, size: 18, color: scheme.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          SelectableText(
+                            b.phone!,
+                            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ],
                       ),
+                    ],
+                    if (b.description != null) ...[
+                      const SizedBox(height: DeunaSpace.lg),
+                      Text(b.description!, style: text.bodyLarge),
+                    ],
+                    const SizedBox(height: DeunaSpace.xxl),
+                    const SectionHeader('Servicios y precios'),
+                    for (final s in b.services) _ServiceRow(business: b, service: s),
+                    const SizedBox(height: DeunaSpace.xxl),
+                    const SectionHeader('Barberos'),
+                    _StaffStrip(business: b),
+                    const SizedBox(height: DeunaSpace.xxl),
+                    SectionHeader(
+                      'Reseñas verificadas',
+                      trailing: b.ratingCount > 0
+                          ? TextButton(
+                              onPressed: () => context.push(AppRoutes.reviews(b.id)),
+                              child: Text('Ver las ${b.ratingCount}'),
+                            )
+                          : null,
                     ),
-                  ),
-                  const SizedBox(height: 120),
-                ],
+                    if (b.recentReviews.isEmpty)
+                      Text(
+                        'Todavía no tiene reseñas. Solo quien completa una cita puede reseñar.',
+                        style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      )
+                    else
+                      for (final r in b.recentReviews)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: DeunaSpace.md),
+                          child: ReviewTile(review: r),
+                        ),
+                    const SizedBox(height: DeunaSpace.xxl),
+                    const SectionHeader('Horario'),
+                    _HoursTable(hours: b.hours),
+                    const SizedBox(height: DeunaSpace.xxl),
+                    const SectionHeader('Ubicación'),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(DeunaRadius.lg),
+                      child: SizedBox(
+                        height: 200,
+                        child: DeunaMap(
+                          centerLatitude: b.latitude,
+                          centerLongitude: b.longitude,
+                          zoom: 15,
+                          interactive: false,
+                          pins: [
+                            MapPin(
+                              id: b.id,
+                              latitude: b.latitude,
+                              longitude: b.longitude,
+                              label: b.name,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 120),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: _BookBar(business: b),
     );
@@ -219,10 +242,28 @@ class _GalleryState extends State<_Gallery> {
           itemBuilder: (_, i) => BusinessCover(
             name: b.name,
             accentHue: b.accentHue + i * 14,
+            showMonogram: false,
             caption: photos[i].url == null
                 ? '${photos[i].caption} · foto pendiente'
                 : photos[i].caption,
             imageUrl: photos[i].url,
+          ),
+        ),
+        const Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 110,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x66000000), Color(0x00000000)],
+                ),
+              ),
+            ),
           ),
         ),
         if (photos.length > 1)

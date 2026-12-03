@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
@@ -12,73 +13,77 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: DeunaColors.ink,
-      body: SafeArea(
-        child: LayoutBuilder(
-          // Ocupa toda la altura en teléfonos; en pantallas bajas se desplaza en vez de desbordarse.
-          builder: (context, viewport) => SingleChildScrollView(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: viewport.maxHeight, maxWidth: 480),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const DeunaLogo(size: 34, inverted: true),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Fondo oscuro: hora e íconos del sistema en claro.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: DeunaColors.ink,
+        body: SafeArea(
+          child: LayoutBuilder(
+            // Ocupa toda la altura en teléfonos; en pantallas bajas se desplaza en vez de desbordarse.
+            builder: (context, viewport) => SingleChildScrollView(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: viewport.maxHeight, maxWidth: 480),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const DeunaLogo(size: 34, inverted: true),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _HeroArt(),
+                              const SizedBox(height: 36),
+                              Text(
+                                'Tu barbería,\nde una.',
+                                style: text.displayMedium?.copyWith(color: Colors.white),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                'Encontrá barberías cerca, compará precios y reseñas reales, '
+                                'elegí a tu barbero y reservá en segundos.',
+                                style: text.bodyLarge?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.72),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const _HeroArt(),
-                            const SizedBox(height: 36),
-                            Text(
-                              'Tu barbería,\nde una.',
-                              style: text.displayMedium?.copyWith(color: Colors.white),
+                            FilledButton(
+                              onPressed: () => context.go(AppRoutes.explore),
+                              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                              child: const Text('Buscar barberías cerca'),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: () => context.push(AppRoutes.login),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(54),
+                                foregroundColor: Colors.white,
+                                side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+                              ),
+                              child: const Text('Iniciar sesión'),
+                            ),
+                            const SizedBox(height: 16),
                             Text(
-                              'Encontrá barberías cerca, compará precios y reseñas reales, '
-                              'elegí a tu barbero y reservá en segundos.',
-                              style: text.bodyLarge?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.72),
+                              'Barberías hoy · salones, spas y más pronto',
+                              textAlign: TextAlign.center,
+                              style: text.bodySmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.5),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FilledButton(
-                            onPressed: () => context.go(AppRoutes.explore),
-                            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                            child: const Text('Buscar barberías cerca'),
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton(
-                            onPressed: () => context.push(AppRoutes.login),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(54),
-                              foregroundColor: Colors.white,
-                              side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                            ),
-                            child: const Text('Iniciar sesión'),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Barberías hoy · salones, spas y más pronto',
-                            textAlign: TextAlign.center,
-                            style: text.bodySmall?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.5),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

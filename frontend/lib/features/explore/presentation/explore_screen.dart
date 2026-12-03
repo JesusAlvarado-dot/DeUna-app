@@ -289,7 +289,12 @@ class _CategoryStrip extends ConsumerWidget {
               size: 18,
               color: c.active ? scheme.surface : scheme.onSurfaceVariant,
             ),
-            label: Text(c.active ? c.name : '${c.name} · pronto'),
+            // Estilo explícito: en un FilterChip seleccionado el tema no aclara la etiqueta y
+            // quedaría negra sobre el fondo tinta.
+            label: Text(
+              c.active ? c.name : '${c.name} · pronto',
+              style: c.active ? TextStyle(color: scheme.surface) : null,
+            ),
             onSelected: c.active
                 ? (_) {}
                 : (_) => showSnack(context, '${c.name} llegan pronto a DEUNA.'),
