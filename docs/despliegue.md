@@ -49,7 +49,7 @@ Recomendado: entrar solo con llave SSH (`PasswordAuthentication no` en `/etc/ssh
 
 ```bash
 su - deuna
-git clone <URL-de-tu-repositorio> deuna && cd deuna/deploy
+git clone https://github.com/JesusAlvarado-dot/DeUna-app.git deuna && cd deuna/deploy
 cp .env.example .env
 nano .env        # completar cada valor (las instrucciones están en el archivo)
 ```
@@ -89,7 +89,7 @@ Compilar Flutter web consume mucha memoria. Con el repositorio en GitHub, el flu
 En `deploy/.env`:
 
 ```
-DEUNA_IMAGE_PREFIX=ghcr.io/<tu-usuario>/deuna
+DEUNA_IMAGE_PREFIX=ghcr.io/jesusalvarado-dot/deuna
 ```
 
 Si el repositorio es privado: `docker login ghcr.io` en el VPS con un token de GitHub con

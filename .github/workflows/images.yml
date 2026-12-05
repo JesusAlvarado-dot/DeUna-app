@@ -1,5 +1,5 @@
 # Construye las imágenes de producción y las publica en GitHub Container Registry.
-# En el VPS: DEUNA_IMAGE_PREFIX=ghcr.io/<dueño>/deuna y ./deploy/deploy.sh --pull
+# En el VPS: DEUNA_IMAGE_PREFIX=ghcr.io/jesusalvarado-dot/deuna y ./deploy/deploy.sh --pull
 name: Imágenes
 
 on:
