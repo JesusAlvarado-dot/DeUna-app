@@ -80,6 +80,26 @@ class WelcomeScreen extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.5),
                               ),
                             ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              children: [
+                                for (final (label, path) in [
+                                  ('Términos', AppRoutes.terms),
+                                  ('Privacidad', AppRoutes.privacy),
+                                  ('Legal', AppRoutes.legal),
+                                ])
+                                  TextButton(
+                                    onPressed: () => context.push(path),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.white.withValues(alpha: 0.75),
+                                      minimumSize: const Size(48, 40),
+                                      textStyle: text.labelMedium,
+                                    ),
+                                    child: Text(label),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                       ],

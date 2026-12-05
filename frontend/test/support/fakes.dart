@@ -109,6 +109,19 @@ class FakeDeunaApi extends DeunaApi {
   Future<List<Category>> categories() async => const [];
 
   @override
+  Future<AppUser> acceptBusinessTerms() async {
+    calls.add('acceptBusinessTerms');
+    return const AppUser(
+      id: 'o1',
+      email: 'dueno@prueba.cr',
+      fullName: 'Dueño Prueba',
+      phone: null,
+      role: Role.businessOwner,
+      businessId: 'b1',
+    );
+  }
+
+  @override
   Future<BusinessDetail> business(String id) async => BusinessDetail.fromJson(businessJson());
 
   @override

@@ -3,6 +3,7 @@ package cr.deuna.api.users;
 import cr.deuna.api.auth.AccountService;
 import cr.deuna.api.auth.AuthController.UserResponse;
 import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.legal.LegalVersions;
 import cr.deuna.api.shared.ApiException;
 import cr.deuna.api.shared.CurrentUser;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -10,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,12 +34,17 @@ public class MeController {
   private final UserRepository users;
   private final BusinessRepository businesses;
   private final AccountService accounts;
+  private final Clock clock;
 
   public MeController(
-      UserRepository users, BusinessRepository businesses, AccountService accounts) {
+      UserRepository users,
+      BusinessRepository businesses,
+      AccountService accounts,
+      Clock clock) {
     this.users = users;
     this.businesses = businesses;
     this.accounts = accounts;
+    this.clock = clock;
   }
 
   public record DeleteAccountRequest(@NotBlank(message = "Escribí tu contraseña.") String password) {}
@@ -67,6 +75,18 @@ public class MeController {
       @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
     User user = requireUser(CurrentUser.id(jwt));
     user.updateProfile(request.fullName(), request.phone());
+    return toResponse(user);
+  }
+
+  /** El dueño acepta la versión vigente de los Términos para establecimientos. */
+  @PostMapping("/business-terms")
+  @Transactional
+  public UserResponse acceptBusinessTerms(@AuthenticationPrincipal Jwt jwt) {
+    User user = requireUser(CurrentUser.id(jwt));
+    if (user.getRole() != Role.BUSINESS_OWNER) {
+      throw ApiException.forbidden();
+    }
+    user.acceptBusinessTerms(clock.instant(), LegalVersions.BUSINESS_TERMS);
     return toResponse(user);
   }
 

@@ -59,6 +59,10 @@ class OwnerDashboardScreen extends ConsumerWidget {
                   const SizedBox(height: DeunaSpace.sm),
                   Text(capitalize(formatLongDate(todayInCostaRica())), style: text.bodyMedium),
                   const SizedBox(height: DeunaSpace.lg),
+                  if (ref.watch(currentUserProvider)?.pendingBusinessTerms ?? false) ...[
+                    const BusinessTermsBanner(),
+                    const SizedBox(height: DeunaSpace.lg),
+                  ],
                   stats.when(
                     loading: () => const SizedBox(height: 200, child: LoadingView()),
                     error: (e, _) =>
@@ -207,6 +211,89 @@ class _Stat extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Pide al dueño aceptar la versión vigente de los Términos para establecimientos.
+class BusinessTermsBanner extends ConsumerStatefulWidget {
+  const BusinessTermsBanner({super.key});
+
+  @override
+  ConsumerState<BusinessTermsBanner> createState() => _BusinessTermsBannerState();
+}
+
+class _BusinessTermsBannerState extends ConsumerState<BusinessTermsBanner> {
+  bool _busy = false;
+
+  Future<void> _accept() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider.notifier).acceptBusinessTerms();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Listo: aceptaste los Términos para establecimientos.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('No se pudo guardar. Intentá de nuevo.')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(DeunaSpace.lg),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(DeunaRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.gavel_rounded, color: scheme.onTertiaryContainer),
+              const SizedBox(width: DeunaSpace.sm),
+              Expanded(
+                child: Text(
+                  'Términos para establecimientos',
+                  style: text.titleMedium?.copyWith(color: scheme.onTertiaryContainer),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: DeunaSpace.sm),
+          Text(
+            'Leé y aceptá las condiciones para recibir reservas por DEUNA: comisión, uso de los '
+            'datos de tus clientes y reseñas.',
+            style: text.bodyMedium?.copyWith(color: scheme.onTertiaryContainer),
+          ),
+          const SizedBox(height: DeunaSpace.md),
+          Wrap(
+            spacing: DeunaSpace.sm,
+            runSpacing: DeunaSpace.sm,
+            children: [
+              OutlinedButton(
+                onPressed: () => context.push(AppRoutes.businessTerms),
+                child: const Text('Leer términos'),
+              ),
+              FilledButton(
+                onPressed: _busy ? null : _accept,
+                child: Text(_busy ? 'Guardando…' : 'Los acepto'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

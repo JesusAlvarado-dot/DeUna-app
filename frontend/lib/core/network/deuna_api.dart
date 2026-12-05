@@ -56,6 +56,10 @@ class DeunaApi {
 
   Future<AppUser> me() async => AppUser.fromJson(await _get('/api/v1/me'));
 
+  /// El dueño acepta la versión vigente de los Términos para establecimientos.
+  Future<AppUser> acceptBusinessTerms() async =>
+      AppUser.fromJson(await _post('/api/v1/me/business-terms'));
+
   Future<AppUser> updateMe(String fullName, String? phone) async =>
       AppUser.fromJson(await _put('/api/v1/me', {'fullName': fullName, 'phone': phone}));
 

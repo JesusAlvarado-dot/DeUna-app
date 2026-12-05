@@ -56,6 +56,12 @@ deuna:
   public-api-url: ${DEUNA_PUBLIC_API_URL:http://localhost:8080}
   # Si se define y no existe, se crea ese administrador y se le envía el enlace para su clave.
   bootstrap-admin-email: ${DEUNA_BOOTSTRAP_ADMIN_EMAIL:}
+  # Titular que aparece en Términos y Privacidad. Vacío = la app muestra "pendiente".
+  legal:
+    holder-name: ${DEUNA_LEGAL_HOLDER_NAME:}
+    holder-id: ${DEUNA_LEGAL_HOLDER_ID:}
+    address: ${DEUNA_LEGAL_ADDRESS:}
+    contact-email: ${DEUNA_LEGAL_CONTACT_EMAIL:}
   booking:
     # Minutos que un espacio queda congelado para el cliente mientras confirma.
     hold-minutes: 10

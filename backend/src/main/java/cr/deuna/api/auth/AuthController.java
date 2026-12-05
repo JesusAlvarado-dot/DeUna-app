@@ -1,6 +1,8 @@
 package cr.deuna.api.auth;
 
+import cr.deuna.api.legal.LegalVersions;
 import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.users.Role;
 import cr.deuna.api.users.User;
 import cr.deuna.api.shared.CurrentUser;
 import jakarta.validation.Valid;
@@ -75,7 +77,9 @@ public class AuthController {
       String phone,
       String role,
       UUID businessId,
-      boolean emailVerified) {
+      boolean emailVerified,
+      /** Dueño que todavía no aceptó la versión vigente de los Términos para establecimientos. */
+      boolean pendingBusinessTerms) {
 
     public static UserResponse of(User user, UUID businessId) {
       return new UserResponse(
@@ -85,7 +89,9 @@ public class AuthController {
           user.getPhone(),
           user.getRole().name(),
           businessId,
-          user.isEmailVerified());
+          user.isEmailVerified(),
+          user.getRole() == Role.BUSINESS_OWNER
+              && !LegalVersions.BUSINESS_TERMS.equals(user.getBusinessTermsVersion()));
     }
   }
 

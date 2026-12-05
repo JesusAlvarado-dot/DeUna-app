@@ -20,7 +20,8 @@ public record DeunaProperties(
     Email email,
     Storage storage,
     Demo demo,
-    EmbeddedDb embeddedDb) {
+    EmbeddedDb embeddedDb,
+    Legal legal) {
 
   public record Booking(
       int holdMinutes,
@@ -50,6 +51,21 @@ public record DeunaProperties(
       int maxPhotosPerBusiness) {}
 
   public record Demo(boolean enabled, String password) {}
+
+  /**
+   * Titular de DEUNA que aparece en los textos legales: razón social, cédula física o jurídica,
+   * domicilio y correo para ejercer derechos sobre los datos personales.
+   */
+  public record Legal(String holderName, String holderId, String address, String contactEmail) {
+
+    public boolean isComplete() {
+      return notBlank(holderName) && notBlank(holderId) && notBlank(address);
+    }
+
+    private static boolean notBlank(String s) {
+      return s != null && !s.isBlank();
+    }
+  }
 
   public record EmbeddedDb(boolean enabled, int port, String dataDir, boolean persistent) {}
 }

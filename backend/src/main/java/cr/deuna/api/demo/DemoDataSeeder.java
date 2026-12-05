@@ -1,5 +1,6 @@
 package cr.deuna.api.demo;
 
+import cr.deuna.api.legal.LegalVersions;
 import cr.deuna.api.billing.CommissionService;
 import cr.deuna.api.billing.Promotion;
 import cr.deuna.api.billing.PromotionRepository;
@@ -592,7 +593,7 @@ class DemoDataSeeder implements ApplicationRunner {
   private User verified(User user) {
     Instant now = clock.instant();
     user.markEmailVerified(now);
-    user.acceptTerms(now);
+    user.acceptTerms(now, LegalVersions.TERMS);
     return users.save(user);
   }
 

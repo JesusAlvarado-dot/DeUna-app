@@ -28,15 +28,21 @@ revisiones legales). Marcá cada punto antes de anunciar DEUNA.
 
 ## C. Legal (Costa Rica) ⚠️
 
-- [ ] **Revisión por una persona abogada** de los textos de Términos y Privacidad
-      (`frontend/lib/features/legal/legal_screen.dart`). Son una base redactada para DEUNA,
-      no asesoría legal.
-- [ ] **Ley 8968 (PRODHAB)**: valorar la inscripción de la base de datos de clientes ante la
-      Agencia de Protección de Datos de los Habitantes, ya que DEUNA trata datos personales con
-      fines comerciales.
-- [ ] Contrato o acuerdo de comisión con cada barbería (8 %, promoción de fundadoras, cómo y
-      cuándo se cobra la comisión).
-- [ ] Facturación electrónica (Hacienda) de las comisiones que cobre DEUNA.
+Detalle completo en [docs/legal/README.md](legal/README.md).
+
+- [ ] Definir el **titular** (persona física o sociedad) y completar en `deploy/.env`:
+      `DEUNA_LEGAL_HOLDER_NAME`, `DEUNA_LEGAL_HOLDER_ID`, `DEUNA_LEGAL_ADDRESS`,
+      `DEUNA_LEGAL_CONTACT_EMAIL`. Mientras falten, la app muestra "pendiente de publicar".
+- [ ] **Revisión por una persona abogada** de los cinco textos de la app
+      (`frontend/lib/features/legal/legal_texts.dart`) y del
+      [acuerdo con las barberías](legal/acuerdo-establecimientos.md). Son una base redactada
+      para DEUNA, no asesoría legal.
+- [ ] **Ley 8968 (PRODHAB)**: decidir la inscripción de la base de datos y tener a mano los
+      protocolos de derechos e incidentes ([legal/prodhab.md](legal/prodhab.md)).
+- [ ] Firmar el **acuerdo comercial** con cada barbería (comisión, fundadoras, forma de pago).
+- [ ] **Hacienda**: inscripción y facturación electrónica de las comisiones.
+- [ ] **Marca**: registrar DEUNA en el Registro Nacional.
+- [ ] Google Play: usar `/privacidad` y `/eliminar-cuenta` de tu dominio en la ficha.
 
 ## D. Barberías fundadoras
 

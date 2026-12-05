@@ -155,6 +155,13 @@ class _SignedInProfile extends ConsumerWidget {
                       title: const Text('Privacidad'),
                       onTap: () => context.push(AppRoutes.privacy),
                     ),
+                    const Divider(indent: 16, endIndent: 16),
+                    ListTile(
+                      leading: const Icon(Icons.gavel_rounded),
+                      title: const Text('Todo lo legal'),
+                      subtitle: const Text('Normas, establecimientos, titular y contacto'),
+                      onTap: () => context.push(AppRoutes.legal),
+                    ),
                     if (user.role == Role.customer) ...[
                       const Divider(indent: 16, endIndent: 16),
                       ListTile(

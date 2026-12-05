@@ -31,7 +31,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción
 | Qué | Estado | Qué hace falta |
 |---|---|---|
 | Despliegue real | 👤 | VPS, dominio, Brevo, Cloudinary (`docs/despliegue.md`) |
-| Revisión legal | 👤 | Abogada/o: términos, privacidad, PRODHAB (`docs/lanzamiento.md` § C) |
+| Revisión legal | 👤 | Textos y acuerdo listos en la app y `docs/legal/`; falta revisión de abogada/o, titular, PRODHAB y Hacienda |
 | Google Play / App Store | 👤 | Cuentas de desarrollador, llave de firma, Mac para iOS |
 | Notificaciones push | ⏳ | Proyecto de Firebase (hoy: avisos en la app + correo) |
 | Cobro de comisiones | ⏳ | Proveedor de pagos y facturación electrónica |

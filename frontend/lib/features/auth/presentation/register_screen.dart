@@ -155,7 +155,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 onChanged: (v) => setState(() => _accepted = v ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Acepto los términos y la política de privacidad'),
+                title: const Text(
+                  'Soy mayor de 18 años y acepto los términos, la política de privacidad y las '
+                  'normas de la comunidad',
+                ),
                 subtitle: Wrap(
                   spacing: 4,
                   children: [
@@ -166,6 +169,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     TextButton(
                       onPressed: () => context.push(AppRoutes.privacy),
                       child: const Text('Ver privacidad'),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push(AppRoutes.community),
+                      child: const Text('Ver normas'),
                     ),
                   ],
                 ),

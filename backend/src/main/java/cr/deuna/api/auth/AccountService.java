@@ -1,6 +1,7 @@
 package cr.deuna.api.auth;
 
 import cr.deuna.api.bookings.Booking;
+import cr.deuna.api.bookings.BookingNotifier;
 import cr.deuna.api.bookings.BookingRepository;
 import cr.deuna.api.bookings.BookingStatus;
 import cr.deuna.api.businesses.BusinessRepository;
@@ -41,6 +42,7 @@ public class AccountService {
   private final UserRepository users;
   private final BusinessRepository businesses;
   private final BookingRepository bookings;
+  private final BookingNotifier notifier;
   private final AuthTokenService tokens;
   private final EmailOutbox outbox;
   private final PasswordEncoder passwordEncoder;
@@ -52,6 +54,7 @@ public class AccountService {
       UserRepository users,
       BusinessRepository businesses,
       BookingRepository bookings,
+      BookingNotifier notifier,
       AuthTokenService tokens,
       EmailOutbox outbox,
       PasswordEncoder passwordEncoder,
@@ -61,6 +64,7 @@ public class AccountService {
     this.users = users;
     this.businesses = businesses;
     this.bookings = bookings;
+    this.notifier = notifier;
     this.tokens = tokens;
     this.outbox = outbox;
     this.passwordEncoder = passwordEncoder;
@@ -183,8 +187,10 @@ public class AccountService {
   // ---------- Eliminar cuenta ----------
 
   /**
-   * Elimina la cuenta de un cliente: cancela sus citas futuras, borra favoritos y anonimiza sus
-   * datos. Las reseñas quedan como "Usuario eliminado" (son parte del historial del negocio).
+   * Elimina la cuenta de un cliente: cancela sus citas futuras (avisando al negocio y a la lista de
+   * espera), borra favoritos, lista de espera activa, avisos y notas de sus reservas, y anonimiza
+   * sus datos. Las reseñas y citas pasadas quedan como "Usuario eliminado" (son parte del
+   * historial del negocio). Debe coincidir con la Política de privacidad y "Eliminar tu cuenta".
    */
   @Transactional
   public void deleteAccount(UUID userId, String password) {
@@ -205,8 +211,15 @@ public class AccountService {
         booking.release(now);
       } else if (booking.canBeCancelledBy(now)) {
         booking.cancel(now);
+        notifier.cancelledByCustomer(booking);
       }
     }
+    // Escribir primero las cancelaciones: si no, Hibernate reescribiría las notas al confirmar.
+    bookings.flush();
+    jdbc.sql("UPDATE bookings SET notes = NULL WHERE customer_id = :id")
+        .param("id", userId)
+        .update();
+    jdbc.sql("DELETE FROM notifications WHERE user_id = :id").param("id", userId).update();
     jdbc.sql("DELETE FROM favorites WHERE user_id = :id").param("id", userId).update();
     jdbc.sql("DELETE FROM waitlist_entries WHERE customer_id = :id AND status = 'ACTIVE'")
         .param("id", userId)

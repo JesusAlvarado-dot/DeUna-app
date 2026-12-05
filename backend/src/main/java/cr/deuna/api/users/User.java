@@ -45,6 +45,15 @@ public class User {
   @Column(name = "accepted_terms_at")
   private Instant acceptedTermsAt;
 
+  @Column(name = "accepted_terms_version", length = 20)
+  private String acceptedTermsVersion;
+
+  @Column(name = "business_terms_accepted_at")
+  private Instant businessTermsAcceptedAt;
+
+  @Column(name = "business_terms_version", length = 20)
+  private String businessTermsVersion;
+
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
@@ -84,8 +93,28 @@ public class User {
     }
   }
 
-  public void acceptTerms(Instant now) {
+  /** Constancia de que aceptó los Términos, la Privacidad y las Normas en esa versión. */
+  public void acceptTerms(Instant now, String version) {
     this.acceptedTermsAt = now;
+    this.acceptedTermsVersion = version;
+  }
+
+  /** Constancia de que el dueño aceptó los Términos para establecimientos en esa versión. */
+  public void acceptBusinessTerms(Instant now, String version) {
+    this.businessTermsAcceptedAt = now;
+    this.businessTermsVersion = version;
+  }
+
+  public String getAcceptedTermsVersion() {
+    return acceptedTermsVersion;
+  }
+
+  public Instant getBusinessTermsAcceptedAt() {
+    return businessTermsAcceptedAt;
+  }
+
+  public String getBusinessTermsVersion() {
+    return businessTermsVersion;
   }
 
   public void changePassword(String newHash) {

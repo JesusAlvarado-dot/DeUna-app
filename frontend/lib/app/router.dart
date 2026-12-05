@@ -51,8 +51,12 @@ abstract final class AppRoutes {
   static const forgotPassword = '/recuperar';
   static const resetPassword = '/restablecer';
   static const verifyEmail = '/verificar';
-  static const terms = '/terminos';
-  static const privacy = '/privacidad';
+  static const legal = '/legal';
+  static final terms = LegalDocument.terms.path;
+  static final privacy = LegalDocument.privacy.path;
+  static final community = LegalDocument.community.path;
+  static final businessTerms = LegalDocument.business.path;
+  static final accountDeletion = LegalDocument.accountDeletion.path;
   static const notifications = '/avisos';
   static const quick = '/de-una';
 
@@ -148,14 +152,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.verifyEmail,
         builder: (_, state) => VerifyEmailScreen(token: state.uri.queryParameters['token']),
       ),
-      GoRoute(
-        path: AppRoutes.terms,
-        builder: (_, _) => const LegalScreen(document: LegalDocument.terms),
-      ),
-      GoRoute(
-        path: AppRoutes.privacy,
-        builder: (_, _) => const LegalScreen(document: LegalDocument.privacy),
-      ),
+      // Públicas: se pueden abrir sin sesión (Google Play pide un enlace a la privacidad y a
+      // cómo eliminar la cuenta).
+      GoRoute(path: AppRoutes.legal, builder: (_, _) => const LegalHubScreen()),
+      for (final doc in LegalDocument.values)
+        GoRoute(path: doc.path, builder: (_, _) => LegalScreen(document: doc)),
       GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: AppRoutes.quick, builder: (_, _) => const QuickSlotsScreen()),
       StatefulShellRoute.indexedStack(

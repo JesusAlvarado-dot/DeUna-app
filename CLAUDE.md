@@ -30,6 +30,10 @@ Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.m
 - Geografía: hoy Haversine en SQL sobre latitud/longitud; PostGIS pendiente (ADR-002). Las búsquedas por cercanía van en SQL, no en memoria.
 - Reservas: retención `HELD` de `deuna.booking.hold-minutes` (10); anti-doble-reserva = restricción de exclusión `bookings_no_overlap` en PostgreSQL. Inyectar `Clock` para todo "ahora".
 - Datos de demostración solo en `DemoDataSeeder` (perfil demo), nunca en migraciones ni dentro de la app.
+- Legal: textos en `frontend/lib/features/legal/legal_texts.dart`. Al cambiarlos, subir la versión
+  ahí y en `backend/.../legal/LegalVersions.java`. Los textos deben describir lo que el sistema hace
+  de verdad (p. ej. qué se borra al eliminar la cuenta). Titular legal solo por variables de entorno,
+  nunca datos inventados. Ver `docs/legal/README.md`.
 - Seguridad: API sin estado, JWT, roles `CUSTOMER`, `BUSINESS_OWNER`, `STAFF`, `ADMIN`. La autorización real vive en el servidor; un negocio solo ve lo suyo.
 - Comisión y promoción: ver `docs/negocio.md`. Los límites viven en `promotions` / `platform_settings` (editables en /admin), nunca constantes en el código. La comisión se fija al completar (`CommissionService`) y no se recalcula.
 - Correo por `EmailOutbox` (sale después del commit) y avisos por `NotificationService`; proveedores detrás de `EmailSender` (Brevo/log) e `ImageStorage` (Cloudinary/local).

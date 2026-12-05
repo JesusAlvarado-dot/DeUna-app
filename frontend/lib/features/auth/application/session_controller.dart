@@ -140,6 +140,10 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
+  Future<void> acceptBusinessTerms() async {
+    state = SignedIn(await _api.acceptBusinessTerms());
+  }
+
   Future<void> refreshUser() async {
     if (state is! SignedIn) return;
     try {

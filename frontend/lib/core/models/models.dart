@@ -31,6 +31,7 @@ class AppUser {
     required this.role,
     required this.businessId,
     this.emailVerified = true,
+    this.pendingBusinessTerms = false,
   });
 
   factory AppUser.fromJson(Json j) => AppUser(
@@ -41,6 +42,7 @@ class AppUser {
     role: _role(j['role'] as String),
     businessId: j['businessId'] as String?,
     emailVerified: (j['emailVerified'] as bool?) ?? true,
+    pendingBusinessTerms: (j['pendingBusinessTerms'] as bool?) ?? false,
   );
 
   final String id;
@@ -51,23 +53,58 @@ class AppUser {
   final String? businessId;
   final bool emailVerified;
 
+  /// Dueño que todavía no aceptó la versión vigente de los Términos para establecimientos.
+  final bool pendingBusinessTerms;
+
   bool get isOwner => role == Role.businessOwner;
   bool get isAdmin => role == Role.admin;
   String get firstName => fullName.split(' ').first;
 }
 
 class AppInfo {
-  const AppInfo({required this.demoMode, required this.holdMinutes, required this.maxDaysAhead});
+  const AppInfo({
+    required this.demoMode,
+    required this.holdMinutes,
+    required this.maxDaysAhead,
+    this.legal = const LegalInfo(),
+  });
 
   factory AppInfo.fromJson(Json j) => AppInfo(
     demoMode: j['demoMode'] as bool,
     holdMinutes: _int(j['holdMinutes']),
     maxDaysAhead: _int(j['maxDaysAhead']),
+    legal: j['legal'] is Map ? LegalInfo.fromJson(j['legal'] as Json) : const LegalInfo(),
   );
 
   final bool demoMode;
   final int holdMinutes;
   final int maxDaysAhead;
+  final LegalInfo legal;
+}
+
+/// Titular de DEUNA para los textos legales. Vacío = pendiente de publicar.
+class LegalInfo {
+  const LegalInfo({
+    this.holderName = '',
+    this.holderId = '',
+    this.address = '',
+    this.contactEmail = '',
+    this.termsVersion = '',
+  });
+
+  factory LegalInfo.fromJson(Json j) => LegalInfo(
+    holderName: (j['holderName'] as String?) ?? '',
+    holderId: (j['holderId'] as String?) ?? '',
+    address: (j['address'] as String?) ?? '',
+    contactEmail: (j['contactEmail'] as String?) ?? '',
+    termsVersion: (j['termsVersion'] as String?) ?? '',
+  );
+
+  final String holderName;
+  final String holderId;
+  final String address;
+  final String contactEmail;
+  final String termsVersion;
 }
 
 class Category {

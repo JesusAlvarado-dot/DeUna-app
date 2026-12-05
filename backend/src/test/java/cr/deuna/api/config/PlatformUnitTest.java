@@ -33,7 +33,8 @@ class PlatformUnitTest {
         new DeunaProperties.Email("log", "a@b.cr", "DEUNA", ""),
         new DeunaProperties.Storage("local", "uploads", "", "", "", 10),
         new DeunaProperties.Demo(false, ""),
-        new DeunaProperties.EmbeddedDb(false, 0, "", false));
+        new DeunaProperties.EmbeddedDb(false, 0, "", false),
+        new DeunaProperties.Legal("", "", "", ""));
   }
 
   private static int post(RateLimitFilter filter, String ip, String uri) throws Exception {

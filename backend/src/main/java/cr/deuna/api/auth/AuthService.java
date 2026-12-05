@@ -1,5 +1,6 @@
 package cr.deuna.api.auth;
 
+import cr.deuna.api.legal.LegalVersions;
 import cr.deuna.api.shared.ApiException;
 import cr.deuna.api.users.Role;
 import cr.deuna.api.users.User;
@@ -61,7 +62,7 @@ public class AuthService {
                 phone,
                 Role.CUSTOMER,
                 clock.instant()));
-    user.acceptTerms(clock.instant());
+    user.acceptTerms(clock.instant(), LegalVersions.TERMS);
     accounts.sendVerification(user);
     log.info("Cuenta de cliente creada: {}", user.getId());
     return new Session(user, tokens.issue(user));
