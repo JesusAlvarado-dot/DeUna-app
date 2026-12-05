@@ -156,7 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // cómo eliminar la cuenta).
       GoRoute(path: AppRoutes.legal, builder: (_, _) => const LegalHubScreen()),
       for (final doc in LegalDocument.values)
-        GoRoute(path: doc.path, builder: (_, _) => LegalScreen(document: doc)),
+        GoRoute(
+          path: doc.path,
+          builder: (_, _) => LegalScreen(document: doc),
+        ),
       GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: AppRoutes.quick, builder: (_, _) => const QuickSlotsScreen()),
       StatefulShellRoute.indexedStack(

@@ -164,7 +164,10 @@ class LegalHolderCard extends ConsumerWidget {
       child: Text.rich(
         TextSpan(
           children: [
-            TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             TextSpan(
               text: v,
               style: v == pending ? TextStyle(color: scheme.onSurfaceVariant) : null,
