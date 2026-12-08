@@ -35,6 +35,7 @@ Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.m
   de verdad (p. ej. qué se borra al eliminar la cuenta). Titular legal solo por variables de entorno,
   nunca datos inventados. Ver `docs/legal/README.md`.
 - Seguridad: API sin estado, JWT, roles `CUSTOMER`, `BUSINESS_OWNER`, `STAFF`, `ADMIN`. La autorización real vive en el servidor; un negocio solo ve lo suyo.
+- Defensa activa (`cr.deuna.api.defense`, ver `docs/seguridad.md`): todo JWT lleva `sv` (versión de sesión) y se valida contra la base; lo que cambie credenciales o rol debe llamar `User.revokeSessions()`. Nuevas contraseñas pasan por `PasswordPolicy`. Ninguna ruta real puede empezar como una ruta trampa (`TrapFilter.BAIT_PREFIXES` y `@trampas` del Caddyfile). Un servicio externo nuevo en la app web exige sumarlo a la CSP del Caddyfile. La API nunca publica puertos (la IP del cliente depende de Caddy).
 - Comisión y promoción: ver `docs/negocio.md`. Los límites viven en `promotions` / `platform_settings` (editables en /admin), nunca constantes en el código. La comisión se fija al completar (`CommissionService`) y no se recalcula.
 - Correo por `EmailOutbox` (sale después del commit) y avisos por `NotificationService`; proveedores detrás de `EmailSender` (Brevo/log) e `ImageStorage` (Cloudinary/local).
 - Roles en la app: cada uno tiene su shell (`CustomerShell`, `OwnerShell`, `AdminShell`) y `_homeFor` en `router.dart` decide el inicio.

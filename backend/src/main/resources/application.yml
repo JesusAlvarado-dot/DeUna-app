@@ -75,6 +75,7 @@ deuna:
   security:
     jwt-secret: ${DEUNA_JWT_SECRET:}
     jwt-ttl-hours: 72
+    admin-jwt-ttl-hours: 8
     # Solo demo/pruebas: si no hay secreto, se genera uno aleatorio al arrancar.
     allow-ephemeral-jwt-secret: false
   cors:
@@ -82,6 +83,17 @@ deuna:
   rate-limit:
     auth-requests: 10
     window-seconds: 600
+  # Defensa activa: trampas, bloqueo de IPs y de cuentas. Ver docs/seguridad.md.
+  defense:
+    enabled: true
+    # Separadas por coma. Poné la IP fija del equipo para no quedar bloqueados por error.
+    trusted-ips: ${DEUNA_TRUSTED_IPS:}
+    ban-threshold: 100
+    strike-window-minutes: 60
+    login-max-failures: 5
+    login-lock-minutes: 15
+    event-retention-days: 90
+    alert-minutes: 10
   email:
     provider: ${DEUNA_EMAIL_PROVIDER:log}
     from-email: ${DEUNA_EMAIL_FROM:no-responder@deuna.cr}

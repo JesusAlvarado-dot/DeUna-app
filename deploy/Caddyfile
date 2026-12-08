@@ -12,12 +12,29 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		X-Permitted-Cross-Domain-Policies "none"
 		-Server
+		-X-Powered-By
+	}
+
+	# Trampas: rutas que solo pide quien busca vulnerabilidades. Van a la API, que registra el
+	# intento, bloquea la IP y responde como si nada (ver docs/seguridad.md). Nadie legítimo
+	# las pide: la app nunca las usa.
+	@trampas path /.env* /.git* /.svn* /.aws* /.ssh* /.docker* /.vscode* /.htaccess /.htpasswd /.DS_Store /wp-* /xmlrpc.php /phpmyadmin* /pma* /myadmin* /adminer* /admin.php /config.php /phpinfo* /info.php /server-status* /cgi-bin* /vendor/phpunit* /backup* /respaldos* /dump.sql /db.sql /database.sql /h2-console* /console* /solr* /boaform* /HNAP1* /actuator/env* /actuator/heapdump* /actuator/configprops* /actuator/mappings* /actuator/loggers* /actuator/threaddump* /actuator/beans* /actuator/shutdown*
+	handle @trampas {
+		reverse_proxy api:8080
 	}
 
 	# API (incluye la verificación de salud para monitoreo externo).
 	handle /api/* {
+		# Las fotos pesan hasta 5 MB; nada legítimo manda más.
+		request_body {
+			max_size 8MB
+		}
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		header Cache-Control "no-store"
 		reverse_proxy api:8080
 	}
 	handle /actuator/health {
@@ -27,6 +44,10 @@
 	# App web (SPA): toda ruta desconocida vuelve a index.html.
 	handle {
 		root * /srv/web
+		# Política de contenido de la app web (Flutter con CanvasKit servido desde el dominio).
+		# Probada con la compilación de producción: sin rechazos en el navegador. Si se agrega un
+		# servicio externo (otro mapa, analítica…), hay que sumarlo acá o el navegador lo bloquea.
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://res.cloudinary.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://tile.openstreetmap.org https://res.cloudinary.com https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 		@static path /assets/* /canvaskit/* /icons/*
 		header @static Cache-Control "public, max-age=604800"
 		header /index.html Cache-Control "no-cache"

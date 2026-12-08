@@ -8,6 +8,7 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/application/session_controller.dart';
+import '../../auth/presentation/account_security.dart';
 import '../application/owner_providers.dart';
 import 'owner_booking_tile.dart';
 
@@ -30,6 +31,8 @@ class OwnerDashboardScreen extends ConsumerWidget {
             tooltip: 'Más opciones',
             onSelected: (v) async {
               if (v == 'cliente') context.go(AppRoutes.explore);
+              if (v == 'clave') await showChangePasswordDialog(context);
+              if (v == 'todos' && context.mounted) await confirmLogoutEverywhere(context, ref);
               if (v == 'salir') {
                 await ref.read(sessionProvider.notifier).logout();
                 if (context.mounted) context.go(AppRoutes.welcome);
@@ -37,6 +40,8 @@ class OwnerDashboardScreen extends ConsumerWidget {
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'cliente', child: Text('Ver la app como cliente')),
+              PopupMenuItem(value: 'clave', child: Text('Cambiar contraseña')),
+              PopupMenuItem(value: 'todos', child: Text('Cerrar sesión en todos lados')),
               PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
             ],
           ),

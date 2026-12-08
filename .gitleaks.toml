@@ -1,0 +1,15 @@
+# gitleaks: reglas por defecto + excepciones conocidas (no son secretos reales).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Datos ficticios de pruebas y de la demo local"
+paths = [
+  '''backend/src/test/''',
+  '''frontend/test/''',
+  '''deploy/\.env\.example''',
+]
+regexes = [
+  '''DeunaDemo2026''',
+  '''clave-segura-1''',
+]

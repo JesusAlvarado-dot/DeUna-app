@@ -153,6 +153,19 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
+  /// Cambia la contraseña; esta sesión sigue (con un token nuevo) y las demás se cierran.
+  Future<void> changePassword(String current, String next) async {
+    final result = await _api.changePassword(current, next);
+    await _start(result.token);
+    state = SignedIn(result.user);
+  }
+
+  /// Cierra la sesión en todos los dispositivos, este incluido.
+  Future<void> logoutEverywhere() async {
+    await _api.logoutAll();
+    await _clear();
+  }
+
   Future<void> deleteAccount(String password) async {
     await _api.deleteAccount(password);
     await _clear();

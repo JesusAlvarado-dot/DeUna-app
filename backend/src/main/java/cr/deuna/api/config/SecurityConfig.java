@@ -1,5 +1,6 @@
 package cr.deuna.api.config;
 
+import cr.deuna.api.defense.DefenseHandlers;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,7 +29,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
   @Bean
-  public SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+  public SecurityFilterChain apiSecurity(HttpSecurity http, DefenseHandlers defense)
+      throws Exception {
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(cors -> {})
         .httpBasic(AbstractHttpConfigurer::disable)
@@ -67,8 +69,16 @@ public class SecurityConfig {
                     .hasRole("ADMIN")
                     .anyRequest()
                     .authenticated())
+        .exceptionHandling(
+            e ->
+                e.authenticationEntryPoint(defense.authenticationEntryPoint())
+                    .accessDeniedHandler(defense.accessDeniedHandler()))
         .oauth2ResourceServer(
-            oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+            oauth ->
+                oauth
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                    .authenticationEntryPoint(defense.authenticationEntryPoint())
+                    .accessDeniedHandler(defense.accessDeniedHandler()));
     return http.build();
   }
 

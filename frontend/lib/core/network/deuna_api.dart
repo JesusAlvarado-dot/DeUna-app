@@ -56,6 +56,33 @@ class DeunaApi {
 
   Future<AppUser> me() async => AppUser.fromJson(await _get('/api/v1/me'));
 
+  /// Cambia la contraseña con la actual. Las demás sesiones se cierran; devuelve una nueva.
+  Future<({String token, AppUser user})> changePassword(String current, String next) async {
+    final j = await _post('/api/v1/auth/change-password', {
+      'currentPassword': current,
+      'newPassword': next,
+    });
+    return (token: j['accessToken'] as String, user: AppUser.fromJson(j['user'] as Json));
+  }
+
+  /// Cierra la sesión en todos los dispositivos (incluido este).
+  Future<void> logoutAll() => _call(() => _dio.post<void>('/api/v1/auth/logout-all'));
+
+  // ---------- Seguridad (administración) ----------
+
+  Future<SecurityOverview> adminSecurity() async =>
+      SecurityOverview.fromJson(await _get('/api/v1/admin/security'));
+
+  Future<void> adminBlockIp(String ip, String? reason) => _call(
+    () => _dio.post<void>(
+      '/api/v1/admin/security/block',
+      data: {'ip': ip, if (reason != null && reason.isNotEmpty) 'reason': reason},
+    ),
+  );
+
+  Future<void> adminUnblockIp(String ip) =>
+      _call(() => _dio.post<void>('/api/v1/admin/security/unblock', data: {'ip': ip}));
+
   /// El dueño acepta la versión vigente de los Términos para establecimientos.
   Future<AppUser> acceptBusinessTerms() async =>
       AppUser.fromJson(await _post('/api/v1/me/business-terms'));

@@ -6,6 +6,8 @@ import cr.deuna.api.bookings.BookingRepository;
 import cr.deuna.api.bookings.BookingStatus;
 import cr.deuna.api.businesses.BusinessRepository;
 import cr.deuna.api.config.DeunaProperties;
+import cr.deuna.api.defense.LoginGuard;
+import cr.deuna.api.defense.PasswordPolicy;
 import cr.deuna.api.email.EmailOutbox;
 import cr.deuna.api.email.EmailTemplates;
 import cr.deuna.api.shared.ApiException;
@@ -48,6 +50,7 @@ public class AccountService {
   private final PasswordEncoder passwordEncoder;
   private final JdbcClient jdbc;
   private final DeunaProperties properties;
+  private final LoginGuard loginGuard;
   private final Clock clock;
 
   public AccountService(
@@ -60,6 +63,7 @@ public class AccountService {
       PasswordEncoder passwordEncoder,
       JdbcClient jdbc,
       DeunaProperties properties,
+      LoginGuard loginGuard,
       Clock clock) {
     this.users = users;
     this.businesses = businesses;
@@ -70,6 +74,7 @@ public class AccountService {
     this.passwordEncoder = passwordEncoder;
     this.jdbc = jdbc;
     this.properties = properties;
+    this.loginGuard = loginGuard;
     this.clock = clock;
   }
 
@@ -133,10 +138,39 @@ public class AccountService {
   @Transactional
   public User resetPassword(String token, String newPassword) {
     User user = requireUser(tokens.consume(token, AuthToken.Purpose.RESET_PASSWORD));
+    PasswordPolicy.check(newPassword, user.getEmail());
     user.changePassword(passwordEncoder.encode(newPassword));
     user.markEmailVerified(clock.instant());
+    // Quien abrió el enlace del correo es la dueña de la cuenta: se levanta el bloqueo.
+    loginGuard.clear(user.getEmail());
     log.info("Contraseña restablecida para el usuario {}", user.getId());
     return user;
+  }
+
+  /**
+   * Cambia la contraseña con la actual. Los intentos con la actual incorrecta cuentan para el
+   * bloqueo del correo (si no, este sería un atajo para adivinar claves con un token robado).
+   */
+  @Transactional
+  public User changePassword(UUID userId, String currentPassword, String newPassword) {
+    User user = requireUser(userId);
+    loginGuard.assertNotLocked(user.getEmail());
+    if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+      loginGuard.recordFailure(user.getEmail());
+      throw new ApiException(
+          HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "La contraseña actual no es correcta.");
+    }
+    PasswordPolicy.check(newPassword, user.getEmail());
+    user.changePassword(passwordEncoder.encode(newPassword));
+    log.info("Contraseña cambiada por el usuario {} (sesiones anteriores cerradas)", userId);
+    return user;
+  }
+
+  /** Cierra todas las sesiones del usuario. */
+  @Transactional
+  public void revokeSessions(UUID userId) {
+    requireUser(userId).revokeSessions();
+    log.info("Sesiones cerradas en todos los dispositivos para el usuario {}", userId);
   }
 
   // ---------- Invitaciones (dueños y administradores) ----------
@@ -195,7 +229,9 @@ public class AccountService {
   @Transactional
   public void deleteAccount(UUID userId, String password) {
     User user = requireUser(userId);
+    loginGuard.assertNotLocked(user.getEmail());
     if (!passwordEncoder.matches(password == null ? "" : password, user.getPasswordHash())) {
+      loginGuard.recordFailure(user.getEmail());
       throw new ApiException(
           HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "La contraseña no es correcta.");
     }

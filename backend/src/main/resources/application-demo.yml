@@ -9,6 +9,9 @@ spring:
 deuna:
   security:
     allow-ephemeral-jwt-secret: true
+  defense:
+    # En la demo corrés todo en tu compu: no te bloquees a vos (los eventos sí se registran).
+    trusted-ips: 127.0.0.1,0:0:0:0:0:0:0:1,::1
   demo:
     enabled: true
     # Contraseña de las cuentas ficticias de demostración (solo existen en este perfil).

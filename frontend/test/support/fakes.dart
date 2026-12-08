@@ -112,6 +112,69 @@ class FakeDeunaApi extends DeunaApi {
   Future<List<Category>> categories() async => const [];
 
   @override
+  Future<SecurityOverview> adminSecurity() async => SecurityOverview.fromJson({
+    'enabled': true,
+    'blocked': [
+      {
+        'ip': '203.0.113.7',
+        'blockedUntil': now.add(const Duration(hours: 1)).toIso8601String(),
+        'reason': 'Ruta trampa',
+        'timesBlocked': 1,
+      },
+    ],
+    'last24h': {'HONEYPOT': 1, 'LOGIN_FAILED': 4},
+    'events': [
+      {
+        'id': 2,
+        'occurredAt': now.toIso8601String(),
+        'kind': 'HONEYPOT',
+        'label': 'Ruta trampa',
+        'severity': 'CRITICAL',
+        'ip': '203.0.113.7',
+        'method': 'GET',
+        'path': '/.env',
+        'detail': 'Agente: curl/8.0',
+      },
+      {
+        'id': 1,
+        'occurredAt': now.toIso8601String(),
+        'kind': 'LOGIN_FAILED',
+        'label': 'Acceso fallido',
+        'severity': 'LOW',
+        'ip': '198.51.100.4',
+        'method': 'POST',
+        'path': '/api/v1/auth/login',
+      },
+    ],
+  });
+
+  @override
+  Future<void> adminUnblockIp(String ip) async => calls.add('unblock:$ip');
+
+  @override
+  Future<({String token, AppUser user})> changePassword(String current, String next) async {
+    calls.add('changePassword');
+    if (current != 'clave-actual-1') {
+      throw const ApiError(
+        code: 'BAD_CREDENTIALS',
+        message: 'La contraseña actual no es correcta.',
+        status: 401,
+      );
+    }
+    return (
+      token: 'token-nuevo',
+      user: const AppUser(
+        id: 'u1',
+        email: 'cliente@prueba.cr',
+        fullName: 'Cliente Prueba',
+        phone: null,
+        role: Role.customer,
+        businessId: null,
+      ),
+    );
+  }
+
+  @override
   Future<AppUser> acceptBusinessTerms() async {
     calls.add('acceptBusinessTerms');
     return const AppUser(

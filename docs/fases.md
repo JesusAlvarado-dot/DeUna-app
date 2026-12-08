@@ -13,6 +13,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción
 | 5. Paneles y comisiones | ✅ | Panel de barbería, panel de administración, comisión y promoción de lanzamiento |
 | 6. Calidad y despliegue | ✅ 👤 | 58 + 17 pruebas, CI, Docker, HTTPS, respaldos. Falta tu VPS, dominio y cuentas |
 | 7. IA con Claude | ⏳ | Decidido para después del lanzamiento |
+| Seguridad y defensa activa | ✅ | Sesiones revocables, bloqueo de cuentas, trampas y credenciales señuelo, bloqueo automático de IPs, alertas, panel `/admin/seguridad`, CSP, CI de seguridad (`docs/seguridad.md`) |
 | Categoría Uñas | ✅ | Salones de uñas y manicuristas: tipos de servicio propios, "De una" por categoría, panel y alta en /admin |
 
 ## Lo que hace distinto agendar con DEUNA
@@ -37,6 +38,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción
 | Notificaciones push | ⏳ | Proyecto de Firebase (hoy: avisos en la app + correo) |
 | Cobro de comisiones | ⏳ | Proveedor de pagos y facturación electrónica |
 | IA con Claude (fase 7) | ⏳ | Asistente para reservar en lenguaje natural y resúmenes de reseñas; llave de la API |
+| Doble factor (TOTP) para administración | ⏳ | Ver `docs/seguridad.md` |
 | Cuenta de barbero o manicurista (STAFF) | ⏳ | Definir permisos |
 | Otras categorías (salones de belleza, spas, lavacar) | ⏳ | Se muestran como "pronto"; activarlas sigue la regla de categorías de `CLAUDE.md` |
 | Promoción para salones de uñas | ⏳ | La promoción de fundadoras actual es de 5 barberías; decidir si habrá una para uñas |

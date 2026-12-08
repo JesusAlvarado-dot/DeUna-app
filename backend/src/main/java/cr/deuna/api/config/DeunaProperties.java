@@ -21,7 +21,8 @@ public record DeunaProperties(
     Storage storage,
     Demo demo,
     EmbeddedDb embeddedDb,
-    Legal legal) {
+    Legal legal,
+    Defense defense) {
 
   public record Booking(
       int holdMinutes,
@@ -31,7 +32,9 @@ public record DeunaProperties(
       boolean requireVerifiedEmail,
       int maxActiveWaitlist) {}
 
-  public record Security(String jwtSecret, int jwtTtlHours, boolean allowEphemeralJwtSecret) {}
+  /** adminJwtTtlHours: las sesiones de administración duran menos (más poder, menos ventana). */
+  public record Security(
+      String jwtSecret, int jwtTtlHours, int adminJwtTtlHours, boolean allowEphemeralJwtSecret) {}
 
   public record Cors(List<String> allowedOriginPatterns) {}
 
@@ -64,6 +67,33 @@ public record DeunaProperties(
 
     private static boolean notBlank(String s) {
       return s != null && !s.isBlank();
+    }
+  }
+
+  /**
+   * Defensa activa (ver docs/seguridad.md).
+   *
+   * @param trustedIps IPs que nunca se bloquean (la del equipo de DEUNA); sus eventos sí se
+   *     registran. Sin esto, quien administra podría quedar afuera del panel.
+   * @param banThreshold puntos de sospecha que bloquean una IP dentro de la ventana.
+   * @param strikeWindowMinutes ventana en la que se suman los puntos de una IP.
+   * @param loginMaxFailures intentos fallidos seguidos con un mismo correo antes de bloquearlo.
+   * @param loginLockMinutes primer bloqueo del correo; se duplica si sigue fallando (máx. 24 h).
+   * @param eventRetentionDays días que se guardan los eventos de seguridad.
+   * @param alertMinutes como mucho un correo de alerta a la administración cada tantos minutos.
+   */
+  public record Defense(
+      boolean enabled,
+      List<String> trustedIps,
+      int banThreshold,
+      int strikeWindowMinutes,
+      int loginMaxFailures,
+      int loginLockMinutes,
+      int eventRetentionDays,
+      int alertMinutes) {
+
+    public List<String> trustedIpsOrEmpty() {
+      return trustedIps == null ? List.of() : trustedIps;
     }
   }
 

@@ -27,14 +27,15 @@ class PlatformUnitTest {
         "https://deuna.cr",
         "",
         new DeunaProperties.Booking(10, 30, 30, 30, false, 5),
-        new DeunaProperties.Security("", 72, true),
+        new DeunaProperties.Security("", 72, 8, true),
         new DeunaProperties.Cors(List.of()),
         new DeunaProperties.RateLimit(limit, 600),
         new DeunaProperties.Email("log", "a@b.cr", "DEUNA", ""),
         new DeunaProperties.Storage("local", "uploads", "", "", "", 10),
         new DeunaProperties.Demo(false, ""),
         new DeunaProperties.EmbeddedDb(false, 0, "", false),
-        new DeunaProperties.Legal("", "", "", ""));
+        new DeunaProperties.Legal("", "", "", ""),
+        new DeunaProperties.Defense(true, List.of(), 100, 60, 5, 15, 90, 10));
   }
 
   private static int post(RateLimitFilter filter, String ip, String uri) throws Exception {
@@ -48,7 +49,9 @@ class PlatformUnitTest {
   @Test
   void elLimiteDeIntentosCortaPorIpYRutaYSeReiniciaConLaVentana() throws Exception {
     var clock = new MutableClock(Instant.parse("2030-01-07T14:00:00Z"), TimeConfig.COSTA_RICA);
-    var filter = new RateLimitFilter(props(2), clock);
+    var filter =
+        new RateLimitFilter(
+            props(2), clock, org.mockito.Mockito.mock(cr.deuna.api.defense.ThreatMonitor.class));
 
     assertThat(post(filter, "1.1.1.1", "/api/v1/auth/login")).isEqualTo(200);
     assertThat(post(filter, "1.1.1.1", "/api/v1/auth/login")).isEqualTo(200);

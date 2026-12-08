@@ -1,6 +1,7 @@
 package cr.deuna.api.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import cr.deuna.api.defense.SessionValidator;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import javax.crypto.SecretKey;
@@ -9,9 +10,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -55,8 +59,17 @@ public class JwtConfig {
     return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSigningKey));
   }
 
+  /**
+   * Solo HS256 (un token con {@code alg: none} u otro algoritmo se rechaza), emisor {@code
+   * deuna-api}, vigente, y con la sesión todavía abierta ({@link SessionValidator}).
+   */
   @Bean
-  public JwtDecoder jwtDecoder(SecretKey jwtSigningKey) {
-    return NimbusJwtDecoder.withSecretKey(jwtSigningKey).macAlgorithm(MacAlgorithm.HS256).build();
+  public JwtDecoder jwtDecoder(SecretKey jwtSigningKey, JdbcClient jdbc) {
+    var decoder =
+        NimbusJwtDecoder.withSecretKey(jwtSigningKey).macAlgorithm(MacAlgorithm.HS256).build();
+    decoder.setJwtValidator(
+        new DelegatingOAuth2TokenValidator<>(
+            JwtValidators.createDefaultWithIssuer("deuna-api"), new SessionValidator(jdbc)));
+    return decoder;
   }
 }

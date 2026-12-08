@@ -1,0 +1,56 @@
+name: Seguridad
+
+# Revisa lo que no cubren las pruebas: secretos filtrados en el historial y que la
+# configuración de producción (Caddy y Docker Compose) sea válida antes de desplegarla.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 9 * * 1" # lunes, 3:17 a. m. en Costa Rica
+
+permissions:
+  contents: read
+
+jobs:
+  secretos:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Todo el historial: un secreto borrado en un commit posterior sigue expuesto.
+      - run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest
+          git /repo --config /repo/.gitleaks.toml --redact --verbose
+
+  despliegue:
+    name: Caddy y Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Caddyfile válido (misma versión que la imagen web)
+        run: >
+          docker run --rm -e DEUNA_DOMAIN=deuna.example -e DEUNA_ACME_EMAIL=ops@deuna.example
+          -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10.2-alpine
+          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: docker-compose.yml válido
+        working-directory: deploy
+        env:
+          DEUNA_DB_PASSWORD: ci
+          DEUNA_JWT_SECRET: ci-secreto-de-prueba-de-32-bytes-minimo
+          DEUNA_DOMAIN: deuna.example
+          DEUNA_EMAIL_FROM: no-responder@deuna.example
+          DEUNA_BREVO_API_KEY: ci
+          DEUNA_CLOUDINARY_CLOUD_NAME: ci
+          DEUNA_CLOUDINARY_API_KEY: ci
+          DEUNA_CLOUDINARY_API_SECRET: ci
+          DEUNA_ACME_EMAIL: ops@deuna.example
+        run: docker compose config --quiet
+      - name: La API no publica puertos (solo Caddy la alcanza)
+        working-directory: deploy
+        run: |
+          if awk '/^  api:/{f=1;next} /^  [a-z]+:/{f=0} f && /ports:/' docker-compose.yml | grep -q .; then
+            echo "La API no debe publicar puertos: la IP del cliente dejaría de ser confiable." && exit 1
+          fi

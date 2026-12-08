@@ -20,6 +20,8 @@ services:
       timeout: 5s
       retries: 10
     # Sin puertos publicados: solo la API llega a la base, por la red interna.
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna]
 
   api:
     build: ../backend
@@ -45,8 +47,20 @@ services:
       DEUNA_LEGAL_ADDRESS: ${DEUNA_LEGAL_ADDRESS:-}
       DEUNA_LEGAL_CONTACT_EMAIL: ${DEUNA_LEGAL_CONTACT_EMAIL:-}
       DEUNA_API_DOCS_ENABLED: ${DEUNA_API_DOCS_ENABLED:-false}
+      DEUNA_TRUSTED_IPS: ${DEUNA_TRUSTED_IPS:-}
       TZ: America/Costa_Rica
     mem_limit: ${DEUNA_API_MEMORY:-768m}
+    pids_limit: 512
+    # Sin puertos publicados: solo Caddy llega a la API. Eso hace confiable la IP del cliente
+    # (X-Forwarded-For) que usa la defensa para bloquear. Nunca publiques el 8080.
+    networks: [interna, web]
+    # Contenedor de solo lectura, sin privilegios de Linux y sin poder escalarlos: si alguien
+    # lograra ejecutar código en la API, no podría instalar nada ni tocar el sistema.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "5" }
@@ -61,6 +75,10 @@ services:
     environment:
       DEUNA_DOMAIN: ${DEUNA_DOMAIN}
       DEUNA_ACME_EMAIL: ${DEUNA_ACME_EMAIL:?Falta DEUNA_ACME_EMAIL}
+    networks: [web]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
     ports:
       - "80:80"
       - "443:443"
@@ -79,6 +97,8 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: ${DEUNA_DB_PASSWORD}
+    networks: [interna]
+    security_opt: ["no-new-privileges:true"]
     volumes:
       - backups:/backups
     entrypoint: ["/bin/sh", "-c"]
@@ -90,6 +110,12 @@ services:
           find /backups -name 'deuna-*.sql.gz' -mtime +14 -delete
           sleep 86400
         done
+
+# "interna" no tiene salida a internet ni la ve Caddy: solo la API y el respaldo llegan a la base.
+networks:
+  interna:
+    internal: true
+  web: {}
 
 volumes:
   pgdata:

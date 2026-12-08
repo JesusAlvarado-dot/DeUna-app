@@ -1,10 +1,15 @@
 package cr.deuna.api.auth;
 
-import cr.deuna.api.legal.LegalVersions;
 import cr.deuna.api.businesses.BusinessRepository;
+import cr.deuna.api.defense.Honeytokens;
+import cr.deuna.api.defense.ThreatKind;
+import cr.deuna.api.defense.ThreatMonitor;
+import cr.deuna.api.legal.LegalVersions;
+import cr.deuna.api.shared.ApiException;
+import cr.deuna.api.shared.CurrentUser;
 import cr.deuna.api.users.Role;
 import cr.deuna.api.users.User;
-import cr.deuna.api.shared.CurrentUser;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
@@ -30,12 +35,20 @@ public class AuthController {
   private final AuthService auth;
   private final AccountService accounts;
   private final BusinessRepository businesses;
+  private final Honeytokens honeytokens;
+  private final ThreatMonitor monitor;
 
   public AuthController(
-      AuthService auth, AccountService accounts, BusinessRepository businesses) {
+      AuthService auth,
+      AccountService accounts,
+      BusinessRepository businesses,
+      Honeytokens honeytokens,
+      ThreatMonitor monitor) {
     this.auth = auth;
     this.accounts = accounts;
     this.businesses = businesses;
+    this.honeytokens = honeytokens;
+    this.monitor = monitor;
   }
 
   public record RegisterRequest(
@@ -65,8 +78,14 @@ public class AuthController {
           String password) {}
 
   public record LoginRequest(
-      @NotBlank(message = "El correo es obligatorio.") String email,
-      @NotBlank(message = "La contraseña es obligatoria.") String password) {}
+      @NotBlank(message = "El correo es obligatorio.") @Size(max = 254) String email,
+      @NotBlank(message = "La contraseña es obligatoria.") @Size(max = 200) String password) {}
+
+  public record ChangePasswordRequest(
+      @NotBlank(message = "Escribí tu contraseña actual.") @Size(max = 200) String currentPassword,
+      @NotBlank
+          @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres.")
+          String newPassword) {}
 
   public record SessionResponse(String accessToken, Instant expiresAt, UserResponse user) {}
 
@@ -97,15 +116,62 @@ public class AuthController {
 
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
-  public SessionResponse register(@Valid @RequestBody RegisterRequest request) {
+  public SessionResponse register(
+      @Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+    if (honeytokens.isDecoyEmail(request.email())) {
+      // Quien registra el correo señuelo lo sacó del .env falso: parece que ya existe.
+      monitor.report(http, ThreatKind.HONEYTOKEN, null, "Registro con el correo señuelo");
+      throw ApiException.conflict("EMAIL_TAKEN", "Ya existe una cuenta con ese correo.");
+    }
     var session =
         auth.register(request.email(), request.password(), request.fullName(), request.phone());
     return toResponse(session);
   }
 
   @PostMapping("/login")
-  public SessionResponse login(@Valid @RequestBody LoginRequest request) {
-    return toResponse(auth.login(request.email(), request.password()));
+  public SessionResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+    if (honeytokens.isDecoyEmail(request.email())
+        || honeytokens.containsDecoySecret(request.password())) {
+      // Misma respuesta que una clave incorrecta: que no sepa que cayó en la trampa.
+      monitor.report(http, ThreatKind.HONEYTOKEN, null, "Acceso con la credencial señuelo");
+      throw AuthService.badCredentials();
+    }
+    try {
+      return toResponse(auth.login(request.email(), request.password()));
+    } catch (ApiException e) {
+      if ("ACCOUNT_LOCKED".equals(e.code())) {
+        monitor.report(http, ThreatKind.ACCOUNT_LOCKED, null, null);
+      } else if ("BAD_CREDENTIALS".equals(e.code())) {
+        monitor.report(http, ThreatKind.LOGIN_FAILED, null, null);
+      }
+      throw e;
+    }
+  }
+
+  /** Cambia la contraseña con la actual; cierra las demás sesiones y devuelve una nueva. */
+  @PostMapping("/change-password")
+  public SessionResponse changePassword(
+      @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody ChangePasswordRequest request,
+      HttpServletRequest http) {
+    try {
+      User user =
+          accounts.changePassword(
+              CurrentUser.id(jwt), request.currentPassword(), request.newPassword());
+      return toResponse(auth.sessionFor(user));
+    } catch (ApiException e) {
+      if ("BAD_CREDENTIALS".equals(e.code())) {
+        monitor.report(http, ThreatKind.LOGIN_FAILED, CurrentUser.id(jwt), "Cambio de clave");
+      }
+      throw e;
+    }
+  }
+
+  /** Cierra la sesión en todos los dispositivos (incluido este). */
+  @PostMapping("/logout-all")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void logoutAll(@AuthenticationPrincipal Jwt jwt) {
+    accounts.revokeSessions(CurrentUser.id(jwt));
   }
 
   /** Confirma el correo con el token del enlace. */
@@ -124,7 +190,11 @@ public class AuthController {
   /** Siempre 202: no revela si el correo tiene cuenta. */
   @PostMapping("/forgot-password")
   @ResponseStatus(HttpStatus.ACCEPTED)
-  public void forgotPassword(@Valid @RequestBody EmailRequest request) {
+  public void forgotPassword(@Valid @RequestBody EmailRequest request, HttpServletRequest http) {
+    if (honeytokens.isDecoyEmail(request.email())) {
+      monitor.report(http, ThreatKind.HONEYTOKEN, null, "Recuperación con el correo señuelo");
+      return;
+    }
     accounts.requestPasswordReset(request.email());
   }
 

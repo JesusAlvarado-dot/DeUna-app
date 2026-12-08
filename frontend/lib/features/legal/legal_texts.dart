@@ -242,6 +242,8 @@ const _privacy = [
         'pasadas y tus reseñas quedan a nombre de "Usuario eliminado", sin datos que te '
         'identifiquen, porque los establecimientos las necesitan para su contabilidad y sus '
         'estadísticas.\n'
+        '• Los registros de seguridad (dirección IP, qué se pidió, cuándo y por qué se marcó como '
+        'sospechoso) se borran a los 90 días. Los usamos solo para detectar y frenar ataques.\n'
         '• Las copias de seguridad se borran solas a los 14 días, así que tus datos pueden quedar '
         'en ellas hasta ese plazo.',
   ),

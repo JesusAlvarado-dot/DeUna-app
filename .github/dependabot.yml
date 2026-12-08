@@ -1,0 +1,17 @@
+# Avisos y PRs semanales con actualizaciones de dependencias (incluidas las de seguridad).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+  - package-ecosystem: pub
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directories: [/backend, /deploy]
+    schedule: { interval: weekly, day: monday }

@@ -9,6 +9,7 @@ import '../../../core/widgets/business_cover.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/presentation/account_screens.dart';
+import '../../auth/presentation/account_security.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -140,6 +141,8 @@ class _SignedInProfile extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: DeunaSpace.md),
+              const Card(child: AccountSecurityTiles()),
               const SizedBox(height: DeunaSpace.md),
               Card(
                 child: Column(

@@ -4,6 +4,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import cr.deuna.api.defense.ThreatKind;
+import cr.deuna.api.defense.ThreatMonitor;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.Map;
@@ -46,11 +48,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
   private final int limit;
   private final long windowSeconds;
   private final Clock clock;
+  private final ThreatMonitor monitor;
 
-  public RateLimitFilter(DeunaProperties properties, Clock clock) {
+  public RateLimitFilter(DeunaProperties properties, Clock clock, ThreatMonitor monitor) {
     this.limit = properties.rateLimit().authRequests();
     this.windowSeconds = properties.rateLimit().windowSeconds();
     this.clock = clock;
+    this.monitor = monitor;
   }
 
   @Override
@@ -74,6 +78,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     if (window.count().incrementAndGet() > limit) {
       long retryAfter = Math.max(1, windowSeconds - (now - window.startsAtSecond()));
       log.warn("Límite de intentos alcanzado en {} desde una IP", request.getRequestURI());
+      monitor.report(request, ThreatKind.RATE_LIMITED, null, null);
       response.setStatus(429);
       response.setHeader("Retry-After", Long.toString(retryAfter));
       response.setContentType("application/problem+json;charset=UTF-8");

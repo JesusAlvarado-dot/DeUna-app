@@ -169,8 +169,9 @@ class AccountIntegrationTest {
                 .content("{\"password\":\"clave-segura-1\"}"))
         .andExpect(status().isNoContent());
 
+    // El token de una cuenta eliminada deja de servir (sesión revocada).
     mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isUnauthorized());
     mvc.perform(
             post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

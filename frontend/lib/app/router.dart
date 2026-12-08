@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/admin/admin_screens.dart';
+import '../features/admin/admin_security_screen.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/presentation/account_screens.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -48,6 +49,7 @@ abstract final class AppRoutes {
   static const adminPromotion = '/admin/promocion';
   static const adminActivity = '/admin/actividad';
   static const adminSettings = '/admin/configuracion';
+  static const adminSecurity = '/admin/seguridad';
   static const forgotPassword = '/recuperar';
   static const resetPassword = '/restablecer';
   static const verifyEmail = '/verificar';
@@ -249,7 +251,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: AppRoutes.admin, builder: (_, _) => const AdminOverviewScreen()),
+              GoRoute(
+                path: AppRoutes.admin,
+                builder: (_, _) => const AdminOverviewScreen(),
+                routes: [
+                  // Enlace de los correos de alerta de seguridad.
+                  GoRoute(path: 'seguridad', builder: (_, _) => const AdminSecurityScreen()),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

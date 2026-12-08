@@ -45,6 +45,10 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw enable
 
 Recomendado: entrar solo con llave SSH (`PasswordAuthentication no` en `/etc/ssh/sshd_config`).
 
+Si administrás desde una IP fija, ponela en `DEUNA_TRUSTED_IPS` (`deploy/.env`) para que la defensa
+activa nunca te bloquee por error. Qué hace la defensa y qué hacer si te bloquea:
+[seguridad.md](seguridad.md).
+
 ## 4. Instalar DEUNA
 
 ```bash

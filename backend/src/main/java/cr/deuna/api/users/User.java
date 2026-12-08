@@ -57,6 +57,10 @@ public class User {
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
+  /** Va en cada JWT (claim "sv"); subirla cierra todas las sesiones abiertas. */
+  @Column(name = "session_version", nullable = false)
+  private int sessionVersion;
+
   protected User() {}
 
   public User(
@@ -117,8 +121,18 @@ public class User {
     return businessTermsVersion;
   }
 
+  /** Cambiar la contraseña cierra todas las sesiones (por si la vieja estaba comprometida). */
   public void changePassword(String newHash) {
     this.passwordHash = newHash;
+    revokeSessions();
+  }
+
+  public void revokeSessions() {
+    this.sessionVersion++;
+  }
+
+  public int getSessionVersion() {
+    return sessionVersion;
   }
 
   /**
@@ -131,6 +145,7 @@ public class User {
     this.phone = null;
     this.passwordHash = unusableHash;
     this.deletedAt = now;
+    revokeSessions();
   }
 
   public boolean isEmailVerified() {

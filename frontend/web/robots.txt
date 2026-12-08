@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /panel
+# No publicar: copias internas.
+Disallow: /respaldos/
+Disallow: /api/v1/internal/

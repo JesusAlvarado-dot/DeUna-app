@@ -1133,3 +1133,94 @@ class Promotion {
   final int subsidyRemainingCrc;
   final List<({String id, String name})> businesses;
 }
+
+// ---------- Seguridad (administración) ----------
+
+class SecurityEvent {
+  const SecurityEvent({
+    required this.id,
+    required this.occurredAt,
+    required this.kind,
+    required this.label,
+    required this.severity,
+    this.ip,
+    this.method,
+    this.path,
+    this.userId,
+    this.detail,
+  });
+
+  factory SecurityEvent.fromJson(Json j) => SecurityEvent(
+    id: _int(j['id']),
+    occurredAt: _instant(j['occurredAt']),
+    kind: j['kind'] as String,
+    label: j['label'] as String,
+    severity: j['severity'] as String,
+    ip: j['ip'] as String?,
+    method: j['method'] as String?,
+    path: j['path'] as String?,
+    userId: j['userId'] as String?,
+    detail: j['detail'] as String?,
+  );
+
+  final int id;
+  final DateTime occurredAt;
+  final String kind;
+  final String label;
+
+  /// LOW, MEDIUM, HIGH o CRITICAL.
+  final String severity;
+  final String? ip;
+  final String? method;
+  final String? path;
+  final String? userId;
+  final String? detail;
+}
+
+class IpBlock {
+  const IpBlock({
+    required this.ip,
+    required this.blockedUntil,
+    required this.reason,
+    required this.timesBlocked,
+  });
+
+  factory IpBlock.fromJson(Json j) => IpBlock(
+    ip: j['ip'] as String,
+    blockedUntil: _instant(j['blockedUntil']),
+    reason: j['reason'] as String,
+    timesBlocked: _int(j['timesBlocked']),
+  );
+
+  final String ip;
+  final DateTime blockedUntil;
+  final String reason;
+  final int timesBlocked;
+}
+
+class SecurityOverview {
+  const SecurityOverview({
+    required this.enabled,
+    required this.blocked,
+    required this.last24h,
+    required this.events,
+  });
+
+  factory SecurityOverview.fromJson(Json j) => SecurityOverview(
+    enabled: j['enabled'] as bool? ?? true,
+    blocked: _list(j['blocked'], IpBlock.fromJson),
+    last24h: {
+      for (final e in ((j['last24h'] as Map?) ?? const {}).entries) '${e.key}': _int(e.value),
+    },
+    events: _list(j['events'], SecurityEvent.fromJson),
+  );
+
+  final bool enabled;
+  final List<IpBlock> blocked;
+
+  /// Eventos de las últimas 24 h por tipo.
+  final Map<String, int> last24h;
+  final List<SecurityEvent> events;
+
+  int get eventsLast24h => last24h.values.fold(0, (a, b) => a + b);
+}

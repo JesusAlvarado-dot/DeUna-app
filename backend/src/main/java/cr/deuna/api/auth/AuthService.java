@@ -1,5 +1,7 @@
 package cr.deuna.api.auth;
 
+import cr.deuna.api.defense.LoginGuard;
+import cr.deuna.api.defense.PasswordPolicy;
 import cr.deuna.api.legal.LegalVersions;
 import cr.deuna.api.shared.ApiException;
 import cr.deuna.api.users.Role;
@@ -28,6 +30,7 @@ public class AuthService {
   private final PasswordEncoder passwordEncoder;
   private final TokenService tokens;
   private final AccountService accounts;
+  private final LoginGuard loginGuard;
   private final Clock clock;
 
   public AuthService(
@@ -35,11 +38,13 @@ public class AuthService {
       PasswordEncoder passwordEncoder,
       TokenService tokens,
       AccountService accounts,
+      LoginGuard loginGuard,
       Clock clock) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
     this.tokens = tokens;
     this.accounts = accounts;
+    this.loginGuard = loginGuard;
     this.clock = clock;
     this.dummyHash = passwordEncoder.encode("deuna-sin-usuario");
   }
@@ -50,6 +55,7 @@ public class AuthService {
   @Transactional
   public Session register(String email, String password, String fullName, String phone) {
     String normalized = User.normalizeEmail(email);
+    PasswordPolicy.check(password, normalized);
     if (users.existsByEmail(normalized)) {
       throw ApiException.conflict("EMAIL_TAKEN", "Ya existe una cuenta con ese correo.");
     }
@@ -73,15 +79,25 @@ public class AuthService {
     return new Session(user, tokens.issue(user));
   }
 
-  @Transactional(readOnly = true)
+  /**
+   * Sin transacción a propósito: el fallo tiene que quedar guardado en {@link LoginGuard} aunque
+   * el acceso termine en error.
+   */
   public Session login(String email, String password) {
+    loginGuard.assertNotLocked(email);
     var user = users.findByEmail(User.normalizeEmail(email));
     String hash = user.map(User::getPasswordHash).orElse(dummyHash);
     boolean matches = passwordEncoder.matches(password, hash);
     if (user.isEmpty() || !matches) {
-      throw new ApiException(
-          HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Correo o contraseña incorrectos.");
+      loginGuard.recordFailure(email);
+      throw badCredentials();
     }
+    loginGuard.clear(email);
     return new Session(user.get(), tokens.issue(user.get()));
+  }
+
+  public static ApiException badCredentials() {
+    return new ApiException(
+        HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Correo o contraseña incorrectos.");
   }
 }

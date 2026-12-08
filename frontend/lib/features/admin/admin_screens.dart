@@ -11,6 +11,8 @@ import '../../core/network/deuna_api.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/common.dart';
 import '../auth/application/session_controller.dart';
+import '../auth/presentation/account_security.dart';
+import 'admin_security_screen.dart';
 
 final _overviewProvider = FutureProvider.autoDispose<AdminOverview>(
   (ref) => ref.watch(deunaApiProvider).adminOverview(),
@@ -60,12 +62,26 @@ class _AdminScaffold extends ConsumerWidget {
         title: Text(title),
         actions: [
           IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () async {
-              await ref.read(sessionProvider.notifier).logout();
-              if (context.mounted) context.go(AppRoutes.welcome);
+            tooltip: 'Seguridad',
+            icon: const Icon(Icons.shield_outlined),
+            onPressed: () => context.go(AppRoutes.adminSecurity),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Cuenta',
+            icon: const Icon(Icons.account_circle_outlined),
+            onSelected: (v) async {
+              if (v == 'clave') await showChangePasswordDialog(context);
+              if (v == 'todos' && context.mounted) await confirmLogoutEverywhere(context, ref);
+              if (v == 'salir') {
+                await ref.read(sessionProvider.notifier).logout();
+                if (context.mounted) context.go(AppRoutes.welcome);
+              }
             },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'clave', child: Text('Cambiar contraseña')),
+              PopupMenuItem(value: 'todos', child: Text('Cerrar sesión en todos lados')),
+              PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
+            ],
           ),
         ],
       ),
@@ -152,6 +168,8 @@ class AdminOverviewScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const _SecuritySummary(),
+                      const SizedBox(height: DeunaSpace.xl),
                       const SectionHeader('Este mes'),
                       _grid([
                         _Tile(
@@ -192,6 +210,34 @@ class AdminOverviewScreen extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Resumen de seguridad en el inicio de la administración: abre el panel completo.
+class _SecuritySummary extends ConsumerWidget {
+  const _SecuritySummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final security = ref.watch(adminSecurityProvider).value;
+    final scheme = Theme.of(context).colorScheme;
+    final blocked = security?.blocked.length ?? 0;
+    final events = security?.eventsLast24h ?? 0;
+    final alert = blocked > 0;
+    return Card(
+      color: alert ? scheme.errorContainer : null,
+      child: ListTile(
+        leading: Icon(alert ? Icons.gpp_maybe_rounded : Icons.shield_rounded),
+        title: const Text('Seguridad'),
+        subtitle: Text(
+          security == null
+              ? 'Trampas, IPs bloqueadas y eventos sospechosos'
+              : '$blocked IP(s) bloqueada(s) · $events evento(s) en 24 h',
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => context.go(AppRoutes.adminSecurity),
       ),
     );
   }

@@ -1,5 +1,8 @@
 package cr.deuna.api.shared;
 
+import cr.deuna.api.defense.ThreatKind;
+import cr.deuna.api.defense.ThreatMonitor;
+import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,8 +30,19 @@ public class GlobalExceptionHandler {
   /** SQLSTATE de PostgreSQL para violación de una restricción de exclusión. */
   private static final String EXCLUSION_VIOLATION = "23P01";
 
+  private final ThreatMonitor monitor;
+
+  public GlobalExceptionHandler(ThreatMonitor monitor) {
+    this.monitor = monitor;
+  }
+
   @ExceptionHandler(ApiException.class)
-  ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
+  ResponseEntity<ProblemDetail> handleApi(ApiException ex, HttpServletRequest request) {
+    if (ex.status() == HttpStatus.FORBIDDEN && "FORBIDDEN".equals(ex.code())) {
+      // Un servicio negó un recurso ajeno (reserva o negocio de otra persona). Otros 403 son
+      // normales (p. ej. EMAIL_NOT_VERIFIED) y no suman puntos.
+      monitor.report(request, ThreatKind.FORBIDDEN_RESOURCE, null, ex.code());
+    }
     return problem(ex.status(), ex.code(), ex.getMessage());
   }
 
@@ -68,7 +82,11 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(NoResourceFoundException.class)
-  ResponseEntity<ProblemDetail> handleNoResource(NoResourceFoundException ex) {
+  ResponseEntity<ProblemDetail> handleNoResource(
+      NoResourceFoundException ex, HttpServletRequest request) {
+    if (request.getRequestURI().startsWith("/api/")) {
+      monitor.report(request, ThreatKind.SCANNING, null, null);
+    }
     return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", "Ruta no encontrada.");
   }
 
