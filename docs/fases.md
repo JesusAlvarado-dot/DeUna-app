@@ -2,7 +2,7 @@
 
 Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción tuya (cuentas, pagos, firmas)
 
-Última actualización: 2026-11-30.
+Última actualización: 2026-12-07.
 
 | Fase | Estado | Resumen |
 |---|---|---|
@@ -13,16 +13,17 @@ Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción
 | 5. Paneles y comisiones | ✅ | Panel de barbería, panel de administración, comisión y promoción de lanzamiento |
 | 6. Calidad y despliegue | ✅ 👤 | 58 + 17 pruebas, CI, Docker, HTTPS, respaldos. Falta tu VPS, dominio y cuentas |
 | 7. IA con Claude | ⏳ | Decidido para después del lanzamiento |
+| Categoría Uñas | ✅ | Salones de uñas y manicuristas: tipos de servicio propios, "De una" por categoría, panel y alta en /admin |
 
 ## Lo que hace distinto agendar con DEUNA
 
 | Función | Qué resuelve |
 |---|---|
-| **De una** | "Quiero un corte ya": el primer espacio libre de todas las barberías cercanas, en un toque |
+| **De una** | "Quiero un corte (o uñas) ya": el primer espacio libre de todos los negocios cercanos de la categoría, en un toque |
 | **Espacio congelado 10 min** | Nadie te gana el horario mientras confirmás; nunca hay doble reserva |
-| **Repetir mi último corte** | Mismo barbero y servicio, en la fecha que te toca según tu frecuencia |
+| **Repetir mi última cita** | Mismo barbero o manicurista y servicio, en la fecha que te toca según tu frecuencia |
 | **Lista de espera** | Día lleno: te avisamos si alguien cancela en tu franja |
-| **Recordatorios + "Sí voy"** | Menos ausencias; el barbero sabe quién confirmó |
+| **Recordatorios + "Sí voy"** | Menos ausencias; el negocio sabe quién confirmó |
 | **Historial de ausencias** | El negocio ve si un cliente suele no llegar antes de aceptar |
 | **Reseñas verificadas** | Solo reseña quien completó la cita |
 
@@ -36,7 +37,9 @@ Leyenda: ✅ hecho · 🟡 parcial · ⏳ pendiente · 👤 requiere una acción
 | Notificaciones push | ⏳ | Proyecto de Firebase (hoy: avisos en la app + correo) |
 | Cobro de comisiones | ⏳ | Proveedor de pagos y facturación electrónica |
 | IA con Claude (fase 7) | ⏳ | Asistente para reservar en lenguaje natural y resúmenes de reseñas; llave de la API |
-| Cuenta de barbero (STAFF) | ⏳ | Definir permisos |
+| Cuenta de barbero o manicurista (STAFF) | ⏳ | Definir permisos |
+| Otras categorías (salones de belleza, spas, lavacar) | ⏳ | Se muestran como "pronto"; activarlas sigue la regla de categorías de `CLAUDE.md` |
+| Promoción para salones de uñas | ⏳ | La promoción de fundadoras actual es de 5 barberías; decidir si habrá una para uñas |
 | PostGIS | ⏳ | Al superar ~1.000 barberías (ADR-002) |
 | Varias instancias de la API | ⏳ | Mover el límite de intentos a Redis o al proxy |
 

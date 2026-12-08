@@ -34,8 +34,8 @@ class OwnerServicesScreen extends ConsumerWidget {
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(ownerBusinessProvider)),
         data: (b) => b.services.isEmpty
-            ? const MessageView(
-                icon: Icons.content_cut_rounded,
+            ? MessageView(
+                icon: b.terms.icon,
                 title: 'Agregá tu primer servicio',
                 message: 'Los clientes solo pueden reservar servicios activos.',
               )
@@ -85,7 +85,12 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
   late final _price = TextEditingController(text: widget.service?.priceCrc.toString());
   late int _duration = widget.service?.durationMinutes ?? 30;
   late bool _active = widget.service?.active ?? true;
-  late ServiceKind _kind = widget.service?.kind ?? ServiceKind.corte;
+
+  /// Solo los tipos de la categoría del negocio (un salón no ve "Fade").
+  late final List<ServiceKind> _kinds = CategoryTerms.of(
+    ref.read(ownerBusinessProvider).value?.categorySlug,
+  ).kinds;
+  late ServiceKind _kind = widget.service?.kind ?? _kinds.first;
   bool _busy = false;
 
   @override
@@ -190,9 +195,10 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Tipo de servicio',
                     helperText: 'Para que aparezca en "De una" junto a servicios parecidos.',
+                    helperMaxLines: 2,
                   ),
                   items: [
-                    for (final k in ServiceKind.values)
+                    for (final k in {..._kinds, _kind})
                       DropdownMenuItem(value: k, child: Text(k.label)),
                   ],
                   onChanged: (v) => setState(() => _kind = v ?? _kind),

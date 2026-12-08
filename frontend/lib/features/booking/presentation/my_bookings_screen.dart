@@ -45,10 +45,10 @@ class MyBookingsScreen extends ConsumerWidget {
                   empty: MessageView(
                     icon: Icons.event_available_rounded,
                     title: 'No tenés citas próximas',
-                    message: 'Buscá una barbería y reservá en segundos.',
+                    message: 'Buscá una barbería o un salón de uñas y reservá en segundos.',
                     action: FilledButton(
                       onPressed: () => context.go(AppRoutes.explore),
-                      child: const Text('Buscar barberías'),
+                      child: const Text('Explorar'),
                     ),
                   ),
                 ),
@@ -109,7 +109,7 @@ class _BookingCard extends ConsumerWidget {
     final ok = await confirmDialog(
       context,
       title: '¿Cancelar la cita?',
-      message: 'Se libera el espacio y la barbería verá la cancelación.',
+      message: 'Se libera el espacio y el negocio verá la cancelación.',
       confirmLabel: 'Cancelar cita',
       destructive: true,
     );
@@ -147,6 +147,7 @@ class _BookingCard extends ConsumerWidget {
                         name: b.businessName,
                         accentHue: b.accentHue,
                         compact: true,
+                        icon: b.terms.icon,
                       ),
                     ),
                   ),
@@ -180,7 +181,7 @@ class _BookingCard extends ConsumerWidget {
               if (b.status == BookingStatus.pending) ...[
                 const SizedBox(height: DeunaSpace.sm),
                 Text(
-                  'Esperando que la barbería confirme.',
+                  'Esperando que ${b.businessName} confirme.',
                   style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],

@@ -12,8 +12,8 @@
 /// 3. Avisá a las personas usuarias con al menos 15 días de anticipación (ver Términos, § 14).
 library;
 
-const legalVersion = '2026-12-04';
-const legalUpdatedOn = '4 de diciembre de 2026';
+const legalVersion = '2026-12-07';
+const legalUpdatedOn = '7 de diciembre de 2026';
 
 /// Documentos legales publicados en la app y en la web.
 enum LegalDocument {
@@ -31,7 +31,7 @@ enum LegalDocument {
   business(
     '/terminos-establecimientos',
     'Términos para establecimientos',
-    'Condiciones para barberías y negocios que reciben reservas.',
+    'Condiciones para barberías, salones de uñas y otros negocios que reciben reservas.',
   ),
   accountDeletion(
     '/eliminar-cuenta',
@@ -60,7 +60,7 @@ const _terms = [
   (
     '1. Quiénes somos',
     'DEUNA es una plataforma digital que permite encontrar establecimientos de servicios '
-        'personales en Costa Rica (hoy barberías), comparar precios y reseñas, y reservar citas. '
+        'personales en Costa Rica (hoy barberías y salones de uñas), comparar precios y reseñas, y reservar citas. '
         'Los datos del titular de DEUNA (nombre o razón social, cédula, domicilio y correo de '
         'contacto) aparecen al inicio de este documento.\n\n'
         'DEUNA actúa como intermediaria: no presta los servicios que se reservan. Cada '
@@ -89,8 +89,8 @@ const _terms = [
   ),
   (
     '5. Cómo funciona una reserva',
-    '• Al elegir servicio, barbero, día y hora, ese espacio queda apartado a tu nombre durante 10 '
-        'minutos para que confirmes. Si no confirmás a tiempo, se libera.\n'
+    '• Al elegir servicio, profesional (barbero, manicurista…), día y hora, ese espacio queda '
+        'apartado a tu nombre durante 10 minutos para que confirmes. Si no confirmás a tiempo, se libera.\n'
         '• Al confirmar, enviás una solicitud. La reserva queda firme cuando el establecimiento la '
         'acepta; te avisamos en la app y por correo. El establecimiento puede rechazarla.\n'
         '• Antes de la cita te enviamos un recordatorio y podés confirmar tu asistencia.\n'
@@ -186,7 +186,7 @@ const _privacy = [
     '2. Qué datos tratamos',
     '• Cuenta: nombre, correo, teléfono (opcional) y contraseña (guardada cifrada de un solo '
         'sentido: nadie puede leerla, ni siquiera nosotros).\n'
-        '• Reservas: establecimiento, servicio, barbero, fecha, hora, estado, notas que escribas, '
+        '• Reservas: establecimiento, servicio, profesional, fecha, hora, estado, notas que escribas, '
         'asistencia o ausencias, lista de espera y favoritos.\n'
         '• Reseñas que publiques.\n'
         '• Avisos que te enviamos dentro de la app.\n'
@@ -333,7 +333,7 @@ const _community = [
 const _business = [
   (
     '1. Alcance',
-    'Estos Términos aplican a los establecimientos (barberías y otros negocios) que reciben '
+    'Estos Términos aplican a los establecimientos (barberías, salones de uñas y otros negocios) que reciben '
         'reservas por DEUNA y a la persona que administra su panel. Se complementan con el acuerdo '
         'comercial firmado con DEUNA, que fija la comisión y la forma de pago; si hay diferencias, '
         'manda el acuerdo comercial.',

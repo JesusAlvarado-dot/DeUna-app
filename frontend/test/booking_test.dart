@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.calls, contains('confirm:r1:Fade bajo'));
-    expect(find.text('La barbería ya tiene tu solicitud'), findsOneWidget);
+    expect(find.text('Barbería de Prueba ya tiene tu solicitud'), findsOneWidget);
     expect(find.text('Ver mis reservas'), findsOneWidget);
 
     // Desmontar para cancelar el temporizador.

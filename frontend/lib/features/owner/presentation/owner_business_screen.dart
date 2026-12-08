@@ -445,6 +445,7 @@ class _PhotosEditorState extends ConsumerState<_PhotosEditor> {
                         imageUrl: photo.url,
                         caption: photo.url == null ? '${photo.caption} · ejemplo' : photo.caption,
                         compact: true,
+                        icon: b.terms.icon,
                       ),
                       Positioned(
                         top: 4,

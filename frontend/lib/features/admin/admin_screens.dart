@@ -159,7 +159,7 @@ class AdminOverviewScreen extends ConsumerWidget {
                           '$total',
                           footnote: '$completed completadas · $noShows ausencias',
                         ),
-                        _Tile('Facturado en barberías', formatColones(o.monthRevenueCrc)),
+                        _Tile('Facturado en negocios', formatColones(o.monthRevenueCrc)),
                         _Tile(
                           'Comisión DEUNA',
                           formatColones(o.monthCommissionCrc),
@@ -178,7 +178,7 @@ class AdminOverviewScreen extends ConsumerWidget {
                         for (final e in o.usersByRole.entries)
                           _Tile(_roleLabel(e.key), '${e.value}'),
                         for (final e in o.businessesByStatus.entries)
-                          _Tile('Barberías ${_statusLabel(e.key).toLowerCase()}s', '${e.value}'),
+                          _Tile('Negocios ${_statusLabel(e.key).toLowerCase()}s', '${e.value}'),
                       ]),
                       if (active != null) ...[
                         const SizedBox(height: DeunaSpace.xl),
@@ -242,7 +242,7 @@ class _PromotionUsage extends StatelessWidget {
             Text(p.name, style: text.titleMedium),
             Text(
               '${formatShortDate(p.startsOn)} al ${formatShortDate(p.endsOn)} · '
-              '${p.businesses.length} de ${p.maxBusinesses} barberías',
+              '${p.businesses.length} de ${p.maxBusinesses} negocios',
               style: text.bodySmall,
             ),
             const SizedBox(height: DeunaSpace.lg),
@@ -277,12 +277,12 @@ class AdminBusinessesScreen extends ConsumerWidget {
     final promotions = ref.watch(_promotionsProvider).value ?? const <Promotion>[];
     final launch = promotions.firstOrNull;
     return _AdminScaffold(
-      title: 'Barberías',
+      title: 'Negocios',
       fab: FloatingActionButton.extended(
         onPressed: () =>
             showDialog<void>(context: context, builder: (_) => const _NewBusinessDialog()),
         icon: const Icon(Icons.add_business_rounded),
-        label: const Text('Registrar barbería'),
+        label: const Text('Registrar negocio'),
       ),
       body: list.when(
         loading: () => const LoadingView(),
@@ -347,7 +347,10 @@ class _BusinessRow extends ConsumerWidget {
                 Chip(label: Text(_statusLabel(b.status))),
               ],
             ),
-            Text('${b.area} · ${b.ownerName} (${b.ownerEmail})', style: text.bodySmall),
+            Text(
+              '${CategoryTerms.cap(b.terms.place)} · ${b.area} · ${b.ownerName} (${b.ownerEmail})',
+              style: text.bodySmall,
+            ),
             const SizedBox(height: 4),
             Text(
               '${b.monthCompleted} citas completadas este mes · ${formatRating(b.ratingAverage)}'
@@ -434,6 +437,7 @@ class _NewBusinessDialogState extends ConsumerState<_NewBusinessDialog> {
     ])
       k: TextEditingController(),
   };
+  CategoryTerms _category = CategoryTerms.barberia;
   bool _busy = false;
 
   @override
@@ -449,6 +453,7 @@ class _NewBusinessDialogState extends ConsumerState<_NewBusinessDialog> {
     setState(() => _busy = true);
     try {
       await ref.read(deunaApiProvider).adminCreateBusiness({
+        'categorySlug': _category.slug,
         for (final e in _c.entries)
           if (e.key != 'latitude' && e.key != 'longitude') e.key: e.value.text.trim(),
         'latitude': double.parse(_c['latitude']!.text.replaceAll(',', '.')),
@@ -457,7 +462,11 @@ class _NewBusinessDialogState extends ConsumerState<_NewBusinessDialog> {
       ref.invalidate(_businessesProvider);
       if (mounted) {
         Navigator.pop(context);
-        showSnack(context, 'Barbería registrada. Le enviamos al dueño el enlace para entrar.');
+        showSnack(
+          context,
+          '${CategoryTerms.cap(_category.place)} ${_category.agree('registrad')}. Le enviamos al '
+          'dueño el enlace para entrar.',
+        );
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -488,7 +497,7 @@ class _NewBusinessDialogState extends ConsumerState<_NewBusinessDialog> {
   Widget build(BuildContext context) {
     const coord = TextInputType.numberWithOptions(decimal: true, signed: true);
     return AlertDialog(
-      title: const Text('Registrar barbería'),
+      title: const Text('Registrar negocio'),
       content: SizedBox(
         width: 460,
         child: Form(
@@ -497,7 +506,23 @@ class _NewBusinessDialogState extends ConsumerState<_NewBusinessDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _field('name', 'Nombre de la barbería'),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: DeunaSpace.md),
+                  child: SegmentedButton<CategoryTerms>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final t in CategoryTerms.active)
+                        ButtonSegment(
+                          value: t,
+                          icon: Icon(t.icon, size: 18),
+                          label: Text(CategoryTerms.cap(t.place)),
+                        ),
+                    ],
+                    selected: {_category},
+                    onSelectionChanged: (v) => setState(() => _category = v.first),
+                  ),
+                ),
+                _field('name', 'Nombre del negocio'),
                 _field('ownerName', 'Nombre del dueño'),
                 _field('ownerEmail', 'Correo del dueño', type: TextInputType.emailAddress),
                 _field('phone', 'Teléfono', required: false, type: TextInputType.phone),
@@ -514,7 +539,7 @@ class _NewBusinessDialogState extends ConsumerState<_NewBusinessDialog> {
                 ),
                 Text(
                   'Queda pendiente hasta que la apruebes. El dueño recibe un correo para crear su '
-                  'contraseña y cargar servicios, barberos, horario y fotos.',
+                  'contraseña y cargar servicios, equipo, horario y fotos.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -591,8 +616,8 @@ class _PromotionFormState extends ConsumerState<_PromotionForm> {
   bool _busy = false;
 
   static const _labels = {
-    'maxBusinesses': 'Barberías fundadoras (máx.)',
-    'maxPerBusinessMonth': 'Citas subsidiadas por barbería al mes',
+    'maxBusinesses': 'Negocios fundadores (máx.)',
+    'maxPerBusinessMonth': 'Citas subsidiadas por negocio al mes',
     'maxPerMonth': 'Citas subsidiadas por mes (todas)',
     'maxTotal': 'Citas subsidiadas en total',
     'subsidyBudgetCrc': 'Presupuesto de subsidios (₡)',

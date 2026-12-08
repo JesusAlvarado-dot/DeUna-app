@@ -11,7 +11,7 @@ import '../../../core/widgets/common.dart';
 import '../application/explore_controller.dart';
 import 'business_card.dart';
 
-/// Mapa de barberías cercanas (mismos filtros que Explorar).
+/// Mapa de negocios cercanos de la categoría elegida (mismos filtros que Explorar).
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({super.key});
 
@@ -56,6 +56,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         longitude: b.longitude,
                         label: b.name,
                         selected: b.id == _selectedId,
+                        icon: b.terms.icon,
                       ),
                   ],
                   onPinTap: (pin) => setState(() => _selectedId = pin.id),
@@ -76,7 +77,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             child: Text(
                               results.isLoading
                                   ? 'Buscando…'
-                                  : '${list.length} barberías · '
+                                  : '${list.length} ${ref.watch(exploreFiltersProvider).terms.places} · '
                                         '${loc.isPrecise ? 'cerca de vos' : 'San José (aprox.)'}',
                               style: Theme.of(context).textTheme.titleSmall,
                             ),

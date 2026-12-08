@@ -243,7 +243,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           subtitle: 'Ya podés reservar en DEUNA.',
           child: FilledButton(
             onPressed: () => context.go(signedIn ? AppRoutes.explore : AppRoutes.login),
-            child: Text(signedIn ? 'Buscar barberías' : 'Iniciar sesión'),
+            child: Text(signedIn ? 'Explorar' : 'Iniciar sesión'),
           ),
         );
       },

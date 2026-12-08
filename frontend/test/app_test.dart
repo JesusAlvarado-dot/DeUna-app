@@ -12,8 +12,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Tu barbería'), findsOneWidget);
-    expect(find.text('Buscar barberías cerca'), findsOneWidget);
+    expect(find.textContaining('Tu cita'), findsOneWidget);
+    expect(find.text('Buscar cerca de mí'), findsOneWidget);
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.locale, const Locale('es', 'CR'));

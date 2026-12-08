@@ -9,6 +9,21 @@ import '../../../core/theme/tokens.dart';
 import '../application/session_controller.dart';
 import 'auth_layout.dart';
 
+/// Cierra la pantalla de acceso si se abrió encima de otra con `push`.
+///
+/// La redirección del router no alcanza a las rutas apiladas, así que sin esto el acceso
+/// quedaba abierto después de entrar. Con `from` (la pantalla que pidió sesión) se reemplaza
+/// el acceso por ella; sin `from` se vuelve a la pantalla de abajo.
+void closeAuthIfPushed(BuildContext context, String? from) {
+  final route = ModalRoute.of(context);
+  if (!(route?.isCurrent ?? false) || !context.canPop()) return;
+  if (from != null && from.startsWith('/')) {
+    context.pushReplacement(from);
+  } else {
+    context.pop();
+  }
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.from});
 
@@ -41,7 +56,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       await ref.read(sessionProvider.notifier).login(_email.text.trim(), _password.text);
-      // El router redirige solo (a `from` o al inicio según el rol).
+      // Con el acceso abierto encima de otra pantalla (push), se cierra y se vuelve a ella;
+      // si no, el router redirige solo (a `from` o al inicio según el rol).
+      if (mounted) closeAuthIfPushed(context, widget.from);
     } catch (e) {
       if (mounted) setState(() => _error = ApiError.from(e).message);
     } finally {
@@ -176,8 +193,13 @@ class _DemoAccounts extends StatelessWidget {
               ),
               ActionChip(
                 avatar: const Icon(Icons.storefront_outlined, size: 18),
-                label: const Text('Dueño · La Esquina'),
+                label: const Text('Barbería · La Esquina'),
                 onPressed: () => onPick('dueno.la-esquina@demo.deuna.cr'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.back_hand_outlined, size: 18),
+                label: const Text('Uñas · Esmalte & Co.'),
+                onPressed: () => onPick('dueno.esmalte-co@demo.deuna.cr'),
               ),
             ],
           ),

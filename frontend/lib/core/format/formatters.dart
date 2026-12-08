@@ -123,7 +123,12 @@ String formatRating(double? rating) =>
     rating == null ? 'Nuevo' : rating.toStringAsFixed(1).replaceAll('.', ',');
 
 String initials(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  // Solo palabras que empiezan con letra: «Esmalte & Co.» da «EC», no «E&».
+  final parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty && RegExp(r'^\p{L}', unicode: true).hasMatch(p))
+      .toList();
   if (parts.isEmpty) return '?';
   if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
   return (parts[0].substring(0, 1) + parts[1].substring(0, 1)).toUpperCase();

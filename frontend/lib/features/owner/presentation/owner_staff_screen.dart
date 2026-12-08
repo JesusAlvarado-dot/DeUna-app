@@ -8,7 +8,7 @@ import '../../../core/widgets/business_cover.dart';
 import '../../../core/widgets/common.dart';
 import '../application/owner_providers.dart';
 
-/// Barberos y empleados del negocio.
+/// Equipo del negocio (barberos, manicuristas…).
 class OwnerStaffScreen extends ConsumerWidget {
   const OwnerStaffScreen({super.key});
 
@@ -20,22 +20,23 @@ class OwnerStaffScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final business = ref.watch(ownerBusinessProvider);
+    final terms = CategoryTerms.of(business.value?.categorySlug);
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Equipo')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(context),
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Agregar barbero'),
+        label: Text('Agregar ${terms.staff}'),
       ),
       body: business.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(ownerBusinessProvider)),
         data: (b) => b.staff.isEmpty
-            ? const MessageView(
+            ? MessageView(
                 icon: Icons.groups_outlined,
                 title: 'Agregá a tu equipo',
-                message: 'Los clientes eligen a su barbero preferido al reservar.',
+                message: 'Los clientes eligen a su ${terms.staff} preferido al reservar.',
               )
             : ListView(
                 padding: const EdgeInsets.only(top: DeunaSpace.sm, bottom: 100),
@@ -50,7 +51,9 @@ class OwnerStaffScreen extends ConsumerWidget {
                             leading: InitialsAvatar(name: s.displayName, hue: b.accentHue + i * 40),
                             title: Text(s.displayName),
                             subtitle: Text(
-                              s.active ? (s.specialty ?? 'Barbero') : 'No disponible para reservas',
+                              s.active
+                                  ? (s.specialty ?? CategoryTerms.cap(terms.staff))
+                                  : 'No disponible para reservas',
                               style: TextStyle(color: s.active ? null : scheme.error),
                             ),
                             trailing: const Icon(Icons.edit_outlined),
@@ -131,7 +134,10 @@ class _StaffDialogState extends ConsumerState<_StaffDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.member == null ? 'Nuevo barbero' : 'Editar barbero'),
+      title: Text(
+        '${widget.member == null ? 'Agregar' : 'Editar'} '
+        '${CategoryTerms.of(ref.read(ownerBusinessProvider).value?.categorySlug).staff}',
+      ),
       content: SizedBox(
         width: 420,
         child: Form(
@@ -149,9 +155,11 @@ class _StaffDialogState extends ConsumerState<_StaffDialog> {
                 const SizedBox(height: DeunaSpace.md),
                 TextFormField(
                   controller: _specialty,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Especialidad',
-                    hintText: 'Fades, barba…',
+                    hintText: ref.read(ownerBusinessProvider).value?.categorySlug == 'unas'
+                        ? 'Semipermanente, nail art…'
+                        : 'Fades, barba…',
                   ),
                 ),
                 const SizedBox(height: DeunaSpace.md),

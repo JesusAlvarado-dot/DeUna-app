@@ -10,6 +10,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/business_cover.dart';
 import '../../auth/application/session_controller.dart';
 import '../../booking/application/hold_action.dart';
+import '../application/explore_controller.dart';
 
 final rebookProvider = FutureProvider.autoDispose<RebookSuggestion?>((ref) async {
   if (ref.watch(currentUserProvider) == null) return null;
@@ -20,12 +21,13 @@ final rebookProvider = FutureProvider.autoDispose<RebookSuggestion?>((ref) async
   }
 });
 
-/// Tarjeta "De una": la puerta al primer espacio libre cerca.
-class DeUnaCard extends StatelessWidget {
+/// Tarjeta "De una": la puerta al primer espacio libre cerca, en la categoría que se explora.
+class DeUnaCard extends ConsumerWidget {
   const DeUnaCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final terms = ref.watch(exploreFiltersProvider).terms;
     final text = Theme.of(context).textTheme;
     return Material(
       color: DeunaColors.ink,
@@ -51,12 +53,9 @@ class DeUnaCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(terms.quickTitle, style: text.titleLarge?.copyWith(color: Colors.white)),
                     Text(
-                      '¿Corte ya? De una.',
-                      style: text.titleLarge?.copyWith(color: Colors.white),
-                    ),
-                    Text(
-                      'El primer espacio libre cerca, de todas las barberías.',
+                      'El primer espacio libre cerca, de ${terms.allPlaces}.',
                       style: text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.75)),
                     ),
                   ],
@@ -71,7 +70,7 @@ class DeUnaCard extends StatelessWidget {
   }
 }
 
-/// "Repetir mi último corte": mismo barbero y servicio, en la fecha que toca.
+/// "Repetir mi última cita": mismo negocio, servicio y profesional, en la fecha que toca.
 class RebookCard extends ConsumerStatefulWidget {
   const RebookCard({super.key});
 
@@ -116,9 +115,9 @@ class _RebookCardState extends ConsumerState<RebookCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Repetir tu último corte', style: text.titleMedium),
+                        Text('Repetir tu última cita', style: text.titleMedium),
                         Text(
-                          'Te cortás cada ${s.everyDays} días, más o menos.',
+                          'Venís cada ${s.everyDays} días, más o menos.',
                           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],

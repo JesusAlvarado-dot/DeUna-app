@@ -34,7 +34,7 @@ class FavoritesScreen extends ConsumerWidget {
             ? MessageView(
                 icon: Icons.favorite_border_rounded,
                 title: 'Sin favoritos todavía',
-                message: 'Tocá el corazón de una barbería para tenerla a mano.',
+                message: 'Tocá el corazón de un negocio para tenerlo a mano.',
                 action: FilledButton(
                   onPressed: () => context.go(AppRoutes.explore),
                   child: const Text('Explorar'),

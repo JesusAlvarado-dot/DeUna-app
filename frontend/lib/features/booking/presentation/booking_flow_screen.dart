@@ -27,7 +27,7 @@ final _availabilityProvider = FutureProvider.autoDispose.family<Availability, _A
       ),
 );
 
-/// Reservar: servicio → barbero (o sin preferencia) → día → hora → apartar espacio.
+/// Reservar: servicio → profesional (o sin preferencia) → día → hora → apartar espacio.
 class BookingFlowScreen extends ConsumerStatefulWidget {
   const BookingFlowScreen({
     super.key,
@@ -176,7 +176,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         }),
                       ),
                     const SizedBox(height: DeunaSpace.xl),
-                    const _StepTitle(number: 2, title: 'Elegí a tu barbero'),
+                    _StepTitle(number: 2, title: 'Elegí a tu ${b.terms.staff}'),
                   ],
                 ),
               ),
@@ -513,15 +513,15 @@ class _SlotGrid extends StatelessWidget {
       ),
       data: (a) {
         if (!a.open) {
-          return Text('Ese día la barbería está cerrada.', style: text.bodyMedium);
+          return Text('Ese día no abren.', style: text.bodyMedium);
         }
         if (a.slots.isEmpty) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'No quedan espacios ese día. Probá otro día u otro barbero, o anotate y te '
-                'avisamos si alguien cancela.',
+                'No quedan espacios ese día. Probá otro día o con otra persona del equipo, o '
+                'anotate y te avisamos si alguien cancela.',
                 style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: DeunaSpace.md),

@@ -23,8 +23,8 @@ Future<bool> holdAndCheckout(
 }) async {
   if (ref.read(currentUserProvider) == null) {
     showSnack(context, 'Iniciá sesión para apartar el espacio.');
-    final here = GoRouterState.of(context).uri.toString();
-    await context.push(Uri(path: AppRoutes.login, queryParameters: {'from': here}).toString());
+    // Sin `from`: al entrar, el acceso se cierra y se vuelve a esta misma pantalla.
+    await context.push(AppRoutes.login);
     return false;
   }
   try {
@@ -43,7 +43,7 @@ Future<bool> holdAndCheckout(
           icon: const Icon(Icons.mark_email_unread_outlined),
           title: const Text('Confirmá tu correo'),
           content: const Text(
-            'Para cuidar los espacios de las barberías, solo las cuentas con correo confirmado '
+            'Para cuidar los espacios de los negocios, solo las cuentas con correo confirmado '
             'pueden reservar. Abrí el enlace que te enviamos.',
           ),
           actions: [

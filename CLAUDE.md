@@ -1,7 +1,7 @@
 # CLAUDE.md — DEUNA
 
 ## Qué es
-Marketplace costarricense de servicios con reserva de citas (arranca con barberías).
+Marketplace costarricense de servicios con reserva de citas (barberías y salones de uñas).
 Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.md`.
 
 ## Estructura
@@ -38,6 +38,11 @@ Español, Costa Rica, CRC, `America/Costa_Rica`. Plan por fases en `docs/fases.m
 - Comisión y promoción: ver `docs/negocio.md`. Los límites viven en `promotions` / `platform_settings` (editables en /admin), nunca constantes en el código. La comisión se fija al completar (`CommissionService`) y no se recalcula.
 - Correo por `EmailOutbox` (sale después del commit) y avisos por `NotificationService`; proveedores detrás de `EmailSender` (Brevo/log) e `ImageStorage` (Cloudinary/local).
 - Roles en la app: cada uno tiene su shell (`CustomerShell`, `OwnerShell`, `AdminShell`) y `_homeFor` en `router.dart` decide el inicio.
+- Categorías: cada `ServiceKind` pertenece a una categoría (`barberia`, `unas`; `OTRO` a todas) y un
+  negocio solo usa los tipos de la suya (`KIND_NOT_IN_CATEGORY`). Activar una categoría nueva =
+  migración que la activa y amplía `services_kind_check` + kit en `DemoDataSeeder` + `CategoryTerms`
+  en `frontend/lib/core/models/category_terms.dart`. En la interfaz, las palabras que dependen del
+  negocio (barbero/manicurista, barbería/salón) salen de `terms`, nunca escritas a mano.
 - No simular integraciones: lo que no existe se marca como pendiente en `docs/fases.md`.
 - Mobile-first y responsive (móvil, tablet, escritorio). Textos de interfaz en español.
 - Código y comentarios en español; identificadores en inglés. Commits convencionales.

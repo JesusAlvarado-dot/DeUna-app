@@ -154,7 +154,7 @@ class _BusinessViewState extends State<_BusinessView> {
                     const SectionHeader('Servicios y precios'),
                     for (final s in b.services) _ServiceRow(business: b, service: s),
                     const SizedBox(height: DeunaSpace.xxl),
-                    const SectionHeader('Barberos'),
+                    SectionHeader(CategoryTerms.cap(b.terms.staffPlural)),
                     _StaffStrip(business: b),
                     const SizedBox(height: DeunaSpace.xxl),
                     SectionHeader(
@@ -197,6 +197,7 @@ class _BusinessViewState extends State<_BusinessView> {
                               latitude: b.latitude,
                               longitude: b.longitude,
                               label: b.name,
+                              icon: b.terms.icon,
                             ),
                           ],
                         ),
@@ -243,6 +244,7 @@ class _GalleryState extends State<_Gallery> {
             name: b.name,
             accentHue: b.accentHue + i * 14,
             showMonogram: false,
+            icon: b.terms.icon,
             caption: photos[i].url == null
                 ? '${photos[i].caption} · foto pendiente'
                 : photos[i].caption,
@@ -400,7 +402,7 @@ class _StaffStrip extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        s.specialty ?? 'Barbero',
+                        s.specialty ?? CategoryTerms.cap(business.terms.staff),
                         style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

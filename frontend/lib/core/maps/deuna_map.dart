@@ -12,6 +12,7 @@ class MapPin {
     required this.longitude,
     required this.label,
     this.selected = false,
+    this.icon = Icons.content_cut_rounded,
   });
 
   final String id;
@@ -19,6 +20,9 @@ class MapPin {
   final double longitude;
   final String label;
   final bool selected;
+
+  /// Ícono de la categoría del negocio (tijeras, mano…).
+  final IconData icon;
 }
 
 /// Capa de abstracción del mapa.
@@ -129,7 +133,7 @@ class _Pin extends StatelessWidget {
                     BoxShadow(blurRadius: 8, color: Colors.black26, offset: Offset(0, 2)),
                   ],
                 ),
-                child: const Icon(Icons.content_cut_rounded, color: Colors.white, size: 18),
+                child: Icon(pin.icon, color: Colors.white, size: 18),
               ),
               Container(width: 3, height: 10, color: color),
             ],

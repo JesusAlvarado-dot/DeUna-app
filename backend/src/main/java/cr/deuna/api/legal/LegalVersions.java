@@ -10,10 +10,10 @@ package cr.deuna.api.legal;
 public final class LegalVersions {
 
   /** Términos y condiciones de uso, Política de privacidad y Normas de la comunidad. */
-  public static final String TERMS = "2026-12-04";
+  public static final String TERMS = "2026-12-07";
 
-  /** Términos para establecimientos (dueños de barberías y otros negocios). */
-  public static final String BUSINESS_TERMS = "2026-12-04";
+  /** Términos para establecimientos (dueños de barberías, salones de uñas y otros negocios). */
+  public static final String BUSINESS_TERMS = "2026-12-07";
 
   private LegalVersions() {}
 }

@@ -117,7 +117,7 @@ class _CheckoutState extends ConsumerState<_Checkout> {
       ref.invalidate(myBookingsProvider);
       if (mounted) {
         setState(() => _booking = updated);
-        showSnack(context, '¡Gracias! Le avisamos a la barbería.');
+        showSnack(context, '¡Gracias! Le avisamos al negocio.');
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -210,9 +210,9 @@ class _CheckoutState extends ConsumerState<_Checkout> {
                       message: 'El espacio quedó libre. Volvé y elegí un horario de nuevo.',
                     )
                   else if (b.status == BookingStatus.pending)
-                    const _Notice(
+                    _Notice(
                       icon: Icons.check_circle_rounded,
-                      title: 'La barbería ya tiene tu solicitud',
+                      title: '${b.businessName} ya tiene tu solicitud',
                       message: 'Te avisamos cuando la confirme. Podés verla en Reservas.',
                       positive: true,
                     )
@@ -226,9 +226,9 @@ class _CheckoutState extends ConsumerState<_Checkout> {
                       controller: _notes,
                       maxLength: 500,
                       maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Nota para el barbero (opcional)',
-                        hintText: 'Ej.: fade bajo, dejar largo arriba',
+                      decoration: InputDecoration(
+                        labelText: 'Nota para tu ${b.terms.staff} (opcional)',
+                        hintText: b.terms.noteHint,
                       ),
                     ),
                     const SizedBox(height: DeunaSpace.sm),
@@ -278,7 +278,7 @@ class _CheckoutState extends ConsumerState<_Checkout> {
                             color: Theme.of(context).colorScheme.secondary,
                           ),
                           const SizedBox(width: 8),
-                          const Expanded(child: Text('Le avisamos a la barbería que vas.')),
+                          Expanded(child: Text('Le avisamos a ${b.businessName} que vas.')),
                         ],
                       ),
                       const SizedBox(height: DeunaSpace.md),
@@ -447,7 +447,12 @@ class _BookingSummary extends StatelessWidget {
         children: [
           SizedBox(
             height: 84,
-            child: BusinessCover(name: b.businessName, accentHue: b.accentHue, compact: true),
+            child: BusinessCover(
+              name: b.businessName,
+              accentHue: b.accentHue,
+              compact: true,
+              icon: b.terms.icon,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(DeunaSpace.lg),
@@ -458,8 +463,8 @@ class _BookingSummary extends StatelessWidget {
                 Text(b.businessAddress, style: text.bodySmall),
                 const SizedBox(height: DeunaSpace.sm),
                 const Divider(),
-                row(Icons.content_cut_rounded, 'Servicio', b.serviceName),
-                row(Icons.person_outline_rounded, 'Barbero', b.staffName),
+                row(b.terms.icon, 'Servicio', b.serviceName),
+                row(Icons.person_outline_rounded, CategoryTerms.cap(b.terms.staff), b.staffName),
                 row(Icons.calendar_today_outlined, 'Día', formatRelativeDay(b.startsAt)),
                 row(
                   Icons.schedule_rounded,
@@ -489,7 +494,7 @@ class _PayAtShopNote extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'No cobramos nada en la app: pagás en la barbería.',
+            'No cobramos nada en la app: pagás directamente en el negocio.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),

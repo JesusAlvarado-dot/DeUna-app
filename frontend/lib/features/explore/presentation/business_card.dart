@@ -34,7 +34,12 @@ class BusinessCard extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  BusinessCover(name: b.name, accentHue: b.accentHue, compact: true),
+                  BusinessCover(
+                    name: b.name,
+                    accentHue: b.accentHue,
+                    compact: true,
+                    icon: b.terms.icon,
+                  ),
                   Positioned(top: 8, right: 8, child: FavoriteButton(businessId: b.id)),
                   if (b.distanceKm != null)
                     Positioned(

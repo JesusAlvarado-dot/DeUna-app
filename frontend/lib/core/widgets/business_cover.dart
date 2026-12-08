@@ -16,6 +16,7 @@ class BusinessCover extends StatelessWidget {
     this.imageUrl,
     this.compact = false,
     this.showMonogram = true,
+    this.icon = Icons.content_cut_rounded,
   });
 
   final String name;
@@ -24,6 +25,9 @@ class BusinessCover extends StatelessWidget {
   final String? imageUrl;
   final bool compact;
   final bool showMonogram;
+
+  /// Ícono de fondo: el de la categoría (tijeras, mano…).
+  final IconData icon;
 
   static Color accent(int hue, {double lightness = 0.42}) =>
       HSLColor.fromAHSL(1, hue.toDouble() % 360, 0.55, lightness).toColor();
@@ -56,7 +60,7 @@ class BusinessCover extends StatelessWidget {
             right: -24,
             bottom: -30,
             child: Icon(
-              Icons.content_cut_rounded,
+              icon,
               size: compact ? 110 : 180,
               color: Colors.white.withValues(alpha: 0.10),
             ),
@@ -92,7 +96,7 @@ class BusinessCover extends StatelessWidget {
   }
 }
 
-/// Avatar con iniciales para barberos y clientes.
+/// Avatar con iniciales para el equipo y los clientes.
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar({super.key, required this.name, this.hue = 12, this.radius = 24});
 

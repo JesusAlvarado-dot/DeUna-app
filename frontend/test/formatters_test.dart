@@ -45,5 +45,6 @@ void main() {
     expect(formatRating(null), 'Nuevo');
     expect(initials('Kevin Mora'), 'KM');
     expect(initials('Andrea'), 'A');
+    expect(initials('Esmalte & Co.'), 'EC');
   });
 }

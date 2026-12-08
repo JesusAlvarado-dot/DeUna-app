@@ -17,7 +17,7 @@ import '../application/explore_controller.dart';
 import 'explore_highlights.dart';
 import 'business_card.dart';
 
-/// Inicio: buscador, ubicación, categorías, orden/filtros y listado de barberías cercanas.
+/// Inicio: buscador, ubicación, categorías, orden/filtros y listado de negocios cercanos.
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
@@ -62,6 +62,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final filters = ref.watch(exploreFiltersProvider);
     final results = ref.watch(exploreResultsProvider);
     final demo = ref.watch(appInfoProvider).value?.demoMode ?? false;
+    final terms = filters.terms;
     final text = Theme.of(context).textTheme;
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 1100 ? 3 : (width >= Breakpoints.tablet ? 2 : 1);
@@ -94,7 +95,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Barberías cerca de vos, con precios y reseñas reales.',
+                        '${CategoryTerms.cap(terms.places)} cerca de vos, con precios y reseñas '
+                        'reales.',
                         style: text.bodyLarge?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -105,7 +107,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         onChanged: _onQueryChanged,
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
-                          hintText: 'Buscar barbería, servicio o zona',
+                          hintText: 'Buscar ${terms.place}, servicio o zona',
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: _search.text.isEmpty
                               ? null
@@ -151,7 +153,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: DeunaSpace.md),
                               child: Text(
-                                '${list.length} ${list.length == 1 ? 'barbería' : 'barberías'}'
+                                '${list.length} ${list.length == 1 ? terms.place : terms.places}'
                                 ' a menos de ${filters.radiusKm} km',
                                 style: text.titleSmall,
                               ),
@@ -167,9 +169,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         const SliverToBoxAdapter(child: SizedBox(height: DeunaSpace.xxl)),
                       ],
                 loading: () => [
-                  const SliverFillRemaining(
+                  SliverFillRemaining(
                     hasScrollBody: false,
-                    child: LoadingView(message: 'Buscando barberías cerca…'),
+                    child: LoadingView(message: 'Buscando ${terms.places} cerca…'),
                   ),
                 ],
                 error: (e, _) => [
@@ -270,8 +272,11 @@ class _CategoryStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
-    if (categories.isEmpty) return const SizedBox(height: 40);
+    final all = ref.watch(categoriesProvider).value ?? const <Category>[];
+    if (all.isEmpty) return const SizedBox(height: 40);
+    // Primero las disponibles (barberías, uñas); después las que llegan pronto.
+    final categories = [...all.where((c) => c.active), ...all.where((c) => !c.active)];
+    final selected = ref.watch(exploreFiltersProvider.select((f) => f.category));
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 44,
@@ -281,22 +286,24 @@ class _CategoryStrip extends ConsumerWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final c = categories[i];
+          final isSelected = c.slug == selected;
           return FilterChip(
-            selected: c.active,
+            selected: isSelected,
             showCheckmark: false,
             avatar: Icon(
               _icons[c.icon] ?? Icons.storefront_outlined,
               size: 18,
-              color: c.active ? scheme.surface : scheme.onSurfaceVariant,
+              color: isSelected ? scheme.surface : scheme.onSurfaceVariant,
             ),
             // Estilo explícito: en un FilterChip seleccionado el tema no aclara la etiqueta y
             // quedaría negra sobre el fondo tinta.
             label: Text(
               c.active ? c.name : '${c.name} · pronto',
-              style: c.active ? TextStyle(color: scheme.surface) : null,
+              style: isSelected ? TextStyle(color: scheme.surface) : null,
             ),
+            tooltip: c.active ? 'Ver ${c.name.toLowerCase()}' : null,
             onSelected: c.active
-                ? (_) {}
+                ? (_) => ref.read(exploreFiltersProvider.notifier).setCategory(c.slug)
                 : (_) => showSnack(context, '${c.name} llegan pronto a DEUNA.'),
           );
         },
@@ -464,7 +471,7 @@ class _EmptyResults extends ConsumerWidget {
       icon: Icons.search_off_rounded,
       title: hasFilters || searching
           ? 'Nada coincide con tu búsqueda'
-          : 'No hay barberías a menos de ${filters.radiusKm} km',
+          : 'No hay ${filters.terms.places} a menos de ${filters.radiusKm} km',
       message: hasFilters
           ? 'Probá con menos filtros.'
           : searching

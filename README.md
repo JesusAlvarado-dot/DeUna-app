@@ -1,8 +1,8 @@
 # DEUNA
 
 Plataforma costarricense para encontrar, comparar y reservar servicios cercanos.
-Arranca con barberías; la arquitectura está pensada para sumar salones, estudios de
-uñas, spas, lavacar, talleres y otros servicios profesionales sin rehacer el núcleo.
+Arranca con barberías y salones de uñas; la arquitectura está pensada para sumar salones de
+belleza, spas, lavacar, talleres y otros servicios profesionales sin rehacer el núcleo.
 
 - Idioma: español · País: Costa Rica · Moneda: CRC · Zona horaria: `America/Costa_Rica`.
 - Documentación: [docs/](docs/) — empezá por [docs/arquitectura.md](docs/arquitectura.md) y [docs/fases.md](docs/fases.md).
@@ -14,34 +14,37 @@ uñas, spas, lavacar, talleres y otros servicios profesionales sin rehacer el n�
 ```
 
 Levanta la API con un PostgreSQL 17 **embebido** (Maven lo descarga, no hay que instalar nada)
-y 8 barberías **ficticias** en el GAM, y abre la app en Chrome. Cuentas de prueba
+y 8 barberías y 5 salones de uñas **ficticios** en el GAM, y abre la app en Chrome. Cuentas de prueba
 (contraseña `DeunaDemo2026`, solo existen en el modo demo):
 
 | Rol | Correo | Para probar |
 |---|---|---|
 | Cliente | `cliente@demo.deuna.cr` | Buscar cerca, reservar, retención de 10 min, reseñar una cita completada |
-| Dueño | `dueno.la-esquina@demo.deuna.cr` | Panel: solicitudes, agenda, servicios, equipo, fotos, horario, estadísticas |
-| Administración | `admin@demo.deuna.cr` | Barberías, promoción de fundadoras, comisión, actividad |
+| Dueño (barbería) | `dueno.la-esquina@demo.deuna.cr` | Panel: solicitudes, agenda, servicios, equipo, fotos, horario, estadísticas |
+| Dueño (uñas) | `dueno.esmalte-co@demo.deuna.cr` | El mismo panel para un salón de uñas (manicuristas, manicura, pedicura…) |
+| Administración | `admin@demo.deuna.cr` | Negocios de cada categoría, promoción de fundadoras, comisión, actividad |
 
 Los otros 7 dueños siguen el patrón `dueno.<slug>@demo.deuna.cr` (`corte-tico`, `navaja-fina`,
-`don-chepe`, `fade-factory`, `guaria`, `pura-barba`, `old-school`). Los datos se guardan en
+`don-chepe`, `fade-factory`, `guaria`, `pura-barba`, `old-school`); los de uñas, `nail-bar-guayabo`,
+`manos-de-seda`, `coral-nails` y `unas-de-mari`. Si ya tenías la base demo de antes, la API le
+agrega los salones de uñas al arrancar sin borrar nada. Los datos se guardan en
 `backend/.demo-db`; borrá esa carpeta para empezar de cero.
 
 ## Qué hace hoy
 
-**Agendar distinto:** "De una" (el primer espacio libre de todas las barberías cercanas, en un
-toque) · el espacio queda **congelado 10 minutos** mientras confirmás · **repetir mi último
+**Agendar distinto:** "De una" (el primer espacio libre de todos los negocios cercanos de la
+categoría, en un toque) · el espacio queda **congelado 10 minutos** mientras confirmás · **repetir mi último
 corte** con el mismo barbero en la fecha que te toca · **lista de espera** cuando el día está
 lleno · **recordatorios** con "Sí voy" · reseñas solo de citas completadas.
 
-**Cliente:** ubicación GPS · barberías cercanas con filtros y mapa · ficha con fotos, precios,
-barberos y reseñas · reservas, historial, favoritos, avisos · cuenta con correo verificado,
+**Cliente:** ubicación GPS · barberías y salones de uñas cercanos con filtros y mapa · ficha con
+fotos, precios, barberos o manicuristas y reseñas · reservas, historial, favoritos, avisos · cuenta con correo verificado,
 recuperación de contraseña y eliminación.
 
-**Barbería:** solicitudes, agenda, aceptar/rechazar/completar/no llegó · servicios, equipo,
+**Negocio (barbería o salón de uñas):** solicitudes, agenda, aceptar/rechazar/completar/no llegó · servicios, equipo,
 fotos, horario · ingresos, comisión y subsidio de la promoción.
 
-**Administración DEUNA:** alta de barberías (invita al dueño), aprobar y suspender, promoción de
+**Administración DEUNA:** alta de negocios por categoría (invita al dueño), aprobar y suspender, promoción de
 fundadoras con todos sus límites, comisión configurable, actividad.
 
 **Sin pasarela de pago:** el cliente paga en la barbería. La comisión se registra, no se cobra

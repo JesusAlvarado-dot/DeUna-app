@@ -4,6 +4,10 @@
 /// muestran en hora de Costa Rica con `core/format/formatters.dart`.
 library;
 
+import 'category_terms.dart';
+
+export 'category_terms.dart';
+
 typedef Json = Map<String, dynamic>;
 
 DateTime _instant(Object? v) => DateTime.parse(v as String).toUtc();
@@ -129,7 +133,14 @@ class Category {
 }
 
 class BusinessSummary {
+  /// Categoría del negocio (`barberia`, `unas`…).
+  final String categorySlug;
+
+  /// Palabras e ícono de la categoría ("barbero" o "manicurista"…).
+  CategoryTerms get terms => CategoryTerms.of(categorySlug);
+
   const BusinessSummary({
+    this.categorySlug = 'barberia',
     required this.id,
     required this.name,
     required this.address,
@@ -147,6 +158,7 @@ class BusinessSummary {
   });
 
   factory BusinessSummary.fromJson(Json j) => BusinessSummary(
+    categorySlug: (j['categorySlug'] as String?) ?? 'barberia',
     id: j['id'] as String,
     name: j['name'] as String,
     address: j['address'] as String,
@@ -244,19 +256,28 @@ class ServiceItem {
   final ServiceKind kind;
 }
 
-/// Tipo de servicio común entre barberías (para comparar y para "De una").
+/// Tipo de servicio común entre negocios de una categoría (para comparar y para "De una").
+/// Debe coincidir con `ServiceKind` de la API; cada tipo pertenece a una categoría.
 enum ServiceKind {
-  corte('CORTE', 'Corte'),
-  fade('FADE', 'Fade'),
-  corteBarba('CORTE_BARBA', 'Corte + barba'),
-  barba('BARBA', 'Barba'),
-  nino('NINO', 'Niño'),
-  otro('OTRO', 'Otro');
+  corte('CORTE', 'Corte', 'barberia'),
+  fade('FADE', 'Fade', 'barberia'),
+  corteBarba('CORTE_BARBA', 'Corte + barba', 'barberia'),
+  barba('BARBA', 'Barba', 'barberia'),
+  nino('NINO', 'Niño', 'barberia'),
+  manicura('MANICURA', 'Manicura', 'unas'),
+  semipermanente('SEMIPERMANENTE', 'Semipermanente', 'unas'),
+  acrilicas('ACRILICAS', 'Acrílicas', 'unas'),
+  pedicura('PEDICURA', 'Pedicura', 'unas'),
+  maniPedi('MANI_PEDI', 'Mani + pedi', 'unas'),
+  otro('OTRO', 'Otro', null);
 
-  const ServiceKind(this.api, this.label);
+  const ServiceKind(this.api, this.label, this.categorySlug);
 
   final String api;
   final String label;
+
+  /// Categoría a la que pertenece; null = cualquiera.
+  final String? categorySlug;
 
   static ServiceKind parse(String? value) =>
       ServiceKind.values.firstWhere((k) => k.api == value, orElse: () => ServiceKind.otro);
@@ -350,7 +371,14 @@ class ReviewPage {
 }
 
 class BusinessDetail {
+  /// Categoría del negocio (`barberia`, `unas`…).
+  final String categorySlug;
+
+  /// Palabras e ícono de la categoría ("barbero" o "manicurista"…).
+  CategoryTerms get terms => CategoryTerms.of(categorySlug);
+
   const BusinessDetail({
+    this.categorySlug = 'barberia',
     required this.id,
     required this.name,
     required this.description,
@@ -373,6 +401,7 @@ class BusinessDetail {
   });
 
   factory BusinessDetail.fromJson(Json j) => BusinessDetail(
+    categorySlug: (j['categorySlug'] as String?) ?? 'barberia',
     id: j['id'] as String,
     name: j['name'] as String,
     description: j['description'] as String?,
@@ -484,7 +513,14 @@ extension BookingStatusLabel on BookingStatus {
 }
 
 class Booking {
+  /// Categoría del negocio (`barberia`, `unas`…).
+  final String categorySlug;
+
+  /// Palabras e ícono de la categoría ("barbero" o "manicurista"…).
+  CategoryTerms get terms => CategoryTerms.of(categorySlug);
+
   const Booking({
+    this.categorySlug = 'barberia',
     required this.id,
     required this.status,
     required this.businessId,
@@ -509,6 +545,7 @@ class Booking {
   });
 
   factory Booking.fromJson(Json j) => Booking(
+    categorySlug: (j['categorySlug'] as String?) ?? 'barberia',
     id: j['id'] as String,
     status: _status(j['status'] as String),
     businessId: j['businessId'] as String,
@@ -561,7 +598,14 @@ class Booking {
 // ---------- Panel del negocio ----------
 
 class OwnerBusiness {
+  /// Categoría del negocio (`barberia`, `unas`…).
+  final String categorySlug;
+
+  /// Palabras e ícono de la categoría ("barbero" o "manicurista"…).
+  CategoryTerms get terms => CategoryTerms.of(categorySlug);
+
   const OwnerBusiness({
+    this.categorySlug = 'barberia',
     required this.id,
     required this.name,
     required this.status,
@@ -583,6 +627,7 @@ class OwnerBusiness {
   });
 
   factory OwnerBusiness.fromJson(Json j) => OwnerBusiness(
+    categorySlug: (j['categorySlug'] as String?) ?? 'barberia',
     id: j['id'] as String,
     name: j['name'] as String,
     status: j['status'] as String,
@@ -923,7 +968,14 @@ class AdminOverview {
 }
 
 class AdminBusiness {
+  /// Categoría del negocio (`barberia`, `unas`…).
+  final String categorySlug;
+
+  /// Palabras e ícono de la categoría ("barbero" o "manicurista"…).
+  CategoryTerms get terms => CategoryTerms.of(categorySlug);
+
   const AdminBusiness({
+    this.categorySlug = 'barberia',
     required this.id,
     required this.name,
     required this.status,
@@ -937,6 +989,7 @@ class AdminBusiness {
   });
 
   factory AdminBusiness.fromJson(Json j) => AdminBusiness(
+    categorySlug: (j['categorySlug'] as String?) ?? 'barberia',
     id: j['id'] as String,
     name: j['name'] as String,
     status: j['status'] as String,

@@ -107,7 +107,7 @@ class AdminShell extends StatelessWidget {
       ),
       destinations: const [
         _Destination('Resumen', Icons.insights_outlined, Icons.insights_rounded),
-        _Destination('Barberías', Icons.storefront_outlined, Icons.storefront_rounded),
+        _Destination('Explorar', Icons.storefront_outlined, Icons.storefront_rounded),
         _Destination('Promoción', Icons.local_offer_outlined, Icons.local_offer_rounded),
         _Destination('Actividad', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
         _Destination('Ajustes', Icons.tune_outlined, Icons.tune_rounded),
@@ -135,7 +135,7 @@ class OwnerShell extends StatelessWidget {
       destinations: const [
         _Destination('Inicio', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
         _Destination('Agenda', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
-        _Destination('Servicios', Icons.content_cut_outlined, Icons.content_cut_rounded),
+        _Destination('Servicios', Icons.sell_outlined, Icons.sell_rounded),
         _Destination('Equipo', Icons.groups_outlined, Icons.groups_rounded),
         _Destination('Negocio', Icons.storefront_outlined, Icons.storefront_rounded),
       ],

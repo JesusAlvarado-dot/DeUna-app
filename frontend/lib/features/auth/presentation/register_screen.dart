@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/session_controller.dart';
 import 'auth_layout.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key, this.from});
@@ -62,6 +63,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             fullName: _name.text.trim(),
             phone: _phone.text.trim(),
           );
+      if (mounted) closeAuthIfPushed(context, widget.from);
     } catch (e) {
       if (mounted) setState(() => _error = ApiError.from(e));
     } finally {
@@ -120,7 +122,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   labelText: 'Teléfono (opcional)',
                   hintText: '8888-8888',
                   prefixIcon: const Icon(Icons.phone_outlined),
-                  helperText: 'Para que la barbería pueda avisarte de cambios.',
+                  helperText: 'Para que el negocio pueda avisarte de cambios.',
                   errorText: fields['phone'],
                 ),
                 validator: (v) =>

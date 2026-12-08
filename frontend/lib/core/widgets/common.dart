@@ -271,7 +271,7 @@ class DemoBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Modo demostración: las barberías y reseñas son ficticias.',
+              'Modo demostración: los negocios y las reseñas son ficticios.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: scheme.onTertiaryContainer,
                 fontWeight: FontWeight.w600,

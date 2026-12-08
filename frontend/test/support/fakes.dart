@@ -95,6 +95,9 @@ class FakeDeunaApi extends DeunaApi {
   FakeDeunaApi() : super(Dio());
 
   final calls = <String>[];
+
+  /// Categoría del negocio y de las reservas falsas (`barberia`, `unas`).
+  String categorySlug = 'barberia';
   DateTime now = DateTime.utc(2030, 1, 7, 14);
   String bookingStatus = 'HELD';
 
@@ -122,16 +125,18 @@ class FakeDeunaApi extends DeunaApi {
   }
 
   @override
-  Future<BusinessDetail> business(String id) async => BusinessDetail.fromJson(businessJson());
+  Future<BusinessDetail> business(String id) async =>
+      BusinessDetail.fromJson({...businessJson(), 'categorySlug': categorySlug});
 
   @override
-  Future<Booking> booking(String id) async => Booking.fromJson(
-    bookingJson(
+  Future<Booking> booking(String id) async => Booking.fromJson({
+    ...bookingJson(
       status: bookingStatus,
       serverTime: now,
       holdExpiresAt: bookingStatus == 'HELD' ? now.add(holdLeft) : null,
     ),
-  );
+    'categorySlug': categorySlug,
+  });
 
   @override
   Future<Booking> confirm(String id, String? notes) async {
@@ -235,3 +240,22 @@ List<Override> testOverrides(FakeDeunaApi api) => [
   authTokenHolderProvider.overrideWithValue(AuthTokenHolder()),
   locationServiceProvider.overrideWithValue(FixedLocationService()),
 ];
+
+/// API falsa que además acepta cualquier acceso como cliente.
+class FakeLoginApi extends FakeDeunaApi {
+  @override
+  Future<({String token, AppUser user})> login(String email, String password) async {
+    calls.add('login');
+    return (
+      token: 'token-de-prueba',
+      user: AppUser(
+        id: 'u1',
+        email: email,
+        fullName: 'Cliente Prueba',
+        phone: null,
+        role: Role.customer,
+        businessId: null,
+      ),
+    );
+  }
+}

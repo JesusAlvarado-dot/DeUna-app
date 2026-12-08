@@ -136,6 +136,7 @@ public class AdminService {
   public record BusinessRow(
       UUID id,
       String name,
+      String categorySlug,
       String status,
       String area,
       String ownerName,
@@ -152,7 +153,7 @@ public class AdminService {
     var query =
         jdbc.sql(
                 """
-                SELECT b.id, b.name, b.status, concat_ws(', ', b.district, b.canton) AS area,
+                SELECT b.id, b.name, b.category_slug, b.status, concat_ws(', ', b.district, b.canton) AS area,
                        u.full_name, u.email, b.rating_sum, b.rating_count, b.created_at,
                        (SELECT count(*) FROM bookings bk WHERE bk.business_id = b.id
                           AND bk.status = 'COMPLETED' AND bk.starts_at >= :from AND bk.starts_at < :to)
@@ -175,6 +176,7 @@ public class AdminService {
               return new BusinessRow(
                   rs.getObject("id", UUID.class),
                   rs.getString("name"),
+                  rs.getString("category_slug"),
                   rs.getString("status"),
                   rs.getString("area"),
                   rs.getString("full_name"),

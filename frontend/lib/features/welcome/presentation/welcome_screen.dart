@@ -40,13 +40,14 @@ class WelcomeScreen extends StatelessWidget {
                               const _HeroArt(),
                               const SizedBox(height: 36),
                               Text(
-                                'Tu barbería,\nde una.',
+                                'Tu cita,\nde una.',
                                 style: text.displayMedium?.copyWith(color: Colors.white),
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                'Encontrá barberías cerca, compará precios y reseñas reales, '
-                                'elegí a tu barbero y reservá en segundos.',
+                                'Encontrá barberías y salones de uñas cerca, compará precios y '
+                                'reseñas reales, elegí a tu barbero o manicurista y reservá en '
+                                'segundos.',
                                 style: text.bodyLarge?.copyWith(
                                   color: Colors.white.withValues(alpha: 0.72),
                                 ),
@@ -60,7 +61,7 @@ class WelcomeScreen extends StatelessWidget {
                             FilledButton(
                               onPressed: () => context.go(AppRoutes.explore),
                               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-                              child: const Text('Buscar barberías cerca'),
+                              child: const Text('Buscar cerca de mí'),
                             ),
                             const SizedBox(height: 12),
                             OutlinedButton(
@@ -74,7 +75,7 @@ class WelcomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Barberías hoy · salones, spas y más pronto',
+                              'Barberías y uñas hoy · salones, spas y más pronto',
                               textAlign: TextAlign.center,
                               style: text.bodySmall?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.5),
@@ -115,7 +116,7 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// Composición gráfica: tarjetas de categorías, con la de barberías activa.
+/// Composición gráfica: tarjetas de categorías, con barberías y uñas activas.
 class _HeroArt extends StatelessWidget {
   const _HeroArt();
 
@@ -152,7 +153,7 @@ class _HeroArt extends StatelessWidget {
           tile(Icons.face_retouching_natural, 'Salones'),
           tile(Icons.spa_outlined, 'Spas'),
           tile(Icons.local_car_wash_outlined, 'Lavacar'),
-          tile(Icons.back_hand_outlined, 'Uñas'),
+          tile(Icons.back_hand_outlined, 'Uñas', active: true),
         ],
       ),
     );

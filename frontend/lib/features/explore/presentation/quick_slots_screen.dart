@@ -11,6 +11,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/business_cover.dart';
 import '../../../core/widgets/common.dart';
 import '../../booking/application/hold_action.dart';
+import '../application/explore_controller.dart';
 
 final _quickSlotsProvider = FutureProvider.autoDispose.family<List<QuickSlot>, ServiceKind>((
   ref,
@@ -22,7 +23,7 @@ final _quickSlotsProvider = FutureProvider.autoDispose.family<List<QuickSlot>, S
       .quickSlots(lat: location.latitude, lng: location.longitude, kind: kind);
 });
 
-/// "De una": el primer espacio libre cerca, de todas las barberías a la vez.
+/// "De una": el primer espacio libre cerca, de todos los negocios de la categoría a la vez.
 class QuickSlotsScreen extends ConsumerStatefulWidget {
   const QuickSlotsScreen({super.key});
 
@@ -31,16 +32,17 @@ class QuickSlotsScreen extends ConsumerStatefulWidget {
 }
 
 class _QuickSlotsScreenState extends ConsumerState<QuickSlotsScreen> {
-  static const _kinds = [
-    ServiceKind.corte,
-    ServiceKind.fade,
-    ServiceKind.corteBarba,
-    ServiceKind.barba,
-    ServiceKind.nino,
-  ];
-
-  ServiceKind _kind = ServiceKind.corte;
+  /// Arranca en la categoría que se estaba explorando.
+  late CategoryTerms _terms = ref.read(exploreFiltersProvider).terms.quickKinds.isEmpty
+      ? CategoryTerms.barberia
+      : ref.read(exploreFiltersProvider).terms;
+  late ServiceKind _kind = _terms.quickKinds.first;
   String? _holding;
+
+  void _setCategory(CategoryTerms terms) => setState(() {
+    _terms = terms;
+    _kind = terms.quickKinds.first;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -63,18 +65,32 @@ class _QuickSlotsScreenState extends ConsumerState<QuickSlotsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     location == null || location.isPrecise
-                        ? 'Espacios libres de hoy y mañana en las barberías a menos de 10 km.'
+                        ? 'Espacios libres de hoy y mañana en ${_terms.places} a menos de 10 km.'
                         : 'Usando San José como referencia (sin tu ubicación).',
                     style: text.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: DeunaSpace.lg),
+                  SegmentedButton<CategoryTerms>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final t in CategoryTerms.active)
+                        ButtonSegment(
+                          value: t,
+                          icon: Icon(t.icon, size: 18),
+                          label: Text(CategoryTerms.cap(t.places)),
+                        ),
+                    ],
+                    selected: {_terms},
+                    onSelectionChanged: (v) => _setCategory(v.first),
+                  ),
+                  const SizedBox(height: DeunaSpace.md),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final kind in _kinds)
+                      for (final kind in _terms.quickKinds)
                         ChoiceChip(
                           label: Text(kind.label),
                           selected: _kind == kind,
@@ -100,10 +116,13 @@ class _QuickSlotsScreenState extends ConsumerState<QuickSlotsScreen> {
                         title: 'Nada libre por ahora',
                         message:
                             'No hay espacios de ${_kind.label.toLowerCase()} hoy ni mañana cerca. '
-                            'Probá otro servicio o buscá por barbería.',
+                            'Probá otro servicio o buscá por ${_terms.place}.',
                         action: OutlinedButton(
-                          onPressed: () => context.go(AppRoutes.explore),
-                          child: const Text('Buscar barberías'),
+                          onPressed: () {
+                            ref.read(exploreFiltersProvider.notifier).setCategory(_terms.slug);
+                            context.go(AppRoutes.explore);
+                          },
+                          child: Text('Buscar ${_terms.places}'),
                         ),
                       ),
                     ]

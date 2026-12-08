@@ -24,7 +24,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(business.value?.name ?? 'Mi barbería'),
+        title: Text(business.value?.name ?? 'Mi negocio'),
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Más opciones',

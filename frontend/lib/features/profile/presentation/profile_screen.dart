@@ -101,7 +101,7 @@ class _SignedInProfile extends ConsumerWidget {
                   color: Theme.of(context).colorScheme.primaryContainer,
                   child: ListTile(
                     leading: const Icon(Icons.storefront_rounded),
-                    title: const Text('Panel de mi barbería'),
+                    title: const Text('Panel de mi negocio'),
                     subtitle: const Text('Agenda, servicios, equipo y estadísticas'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => context.go(AppRoutes.panel),
