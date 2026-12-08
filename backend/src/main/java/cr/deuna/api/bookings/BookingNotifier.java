@@ -75,7 +75,7 @@ public class BookingNotifier {
         b.getCustomerId(),
         "BOOKING_CANCELLED",
         business(b).getName() + " canceló tu cita",
-        "Tu cita del " + when(b) + " fue cancelada por la barbería. Disculpá la molestia.",
+        "Tu cita del " + when(b) + " fue cancelada por el negocio. Disculpá la molestia.",
         "/barberia/" + b.getBusinessId(),
         Channel.IN_APP_AND_EMAIL);
     events.publishEvent(new SlotFreedEvent(b.getId()));

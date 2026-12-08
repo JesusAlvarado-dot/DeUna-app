@@ -28,6 +28,7 @@ class AdminIntegrationTest {
 
   @Autowired WebApplicationContext context;
   @Autowired Fixtures fixtures;
+  @Autowired cr.deuna.api.businesses.BusinessRepository businessRepository;
   @Autowired RecordingEmailSender emails;
 
   MockMvc mvc;
@@ -116,5 +117,36 @@ class AdminIntegrationTest {
     mvc.perform(get("/api/v1/admin/promotions").header("Authorization", admin))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[?(@.name == 'Lanzamiento: barberías fundadoras')].maxPerBusinessMonth").value(16));
+  }
+
+  @Test
+  void altaDeSalonDeUnasYCategoriasNoDisponibles() throws Exception {
+    String admin = tokenFor(Role.ADMIN);
+    String body =
+        """
+        {"categorySlug":"%s","name":"Salón %s","ownerName":"Dueña Nueva","ownerEmail":"%s",
+         "address":"Calle 5","latitude":9.93,"longitude":-84.08}
+        """;
+    String created =
+        mvc.perform(
+                post("/api/v1/admin/businesses")
+                    .header("Authorization", admin)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body.formatted("unas", UUID.randomUUID(), "u-" + UUID.randomUUID() + "@prueba.cr")))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    UUID id = UUID.fromString(JsonPath.read(created, "$.id"));
+    assertThat(businessRepository.findById(id).orElseThrow().getCategorySlug()).isEqualTo("unas");
+
+    // "spa" existe pero todavía no está activa.
+    mvc.perform(
+            post("/api/v1/admin/businesses")
+                .header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("spa", UUID.randomUUID(), "s-" + UUID.randomUUID() + "@prueba.cr")))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("CATEGORY_NOT_AVAILABLE"));
   }
 }

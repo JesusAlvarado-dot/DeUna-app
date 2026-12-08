@@ -206,9 +206,18 @@ public class OwnerService {
     return services.findByBusinessIdAndDeletedAtIsNullOrderByPositionAscNameAsc(businessId);
   }
 
+  /** Un salón de uñas no puede marcar un servicio como "Fade", ni una barbería como "Pedicura". */
+  private static void checkKind(Business business, ServiceKind kind) {
+    if (kind != null && !kind.fits(business.getCategorySlug())) {
+      throw ApiException.badRequest(
+          "KIND_NOT_IN_CATEGORY", "Ese tipo de servicio no corresponde a tu tipo de negocio.");
+    }
+  }
+
   @Transactional
   public ServiceOffering createService(UUID ownerId, ServiceInput input) {
     Business business = requireBusiness(ownerId);
+    checkKind(business, input.kind());
     int position = (int) services.countByBusinessIdAndDeletedAtIsNull(business.getId());
     var service =
         new ServiceOffering(
@@ -228,6 +237,7 @@ public class OwnerService {
   @Transactional
   public ServiceOffering updateService(UUID ownerId, UUID serviceId, ServiceInput input) {
     ServiceOffering service = requireOwnService(ownerId, serviceId);
+    checkKind(requireBusiness(ownerId), input.kind());
     service.update(
         input.name(), input.description(), input.durationMinutes(), input.priceCrc(), input.active());
     service.setKind(input.kind());

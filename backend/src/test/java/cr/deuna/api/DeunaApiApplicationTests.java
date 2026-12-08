@@ -26,6 +26,6 @@ class DeunaApiApplicationTests {
 
     Long categories =
         jdbc.sql("SELECT count(*) FROM categories WHERE active").query(Long.class).single();
-    assertThat(categories).isEqualTo(1L);
+    assertThat(categories).isEqualTo(2L); // barberías y uñas
   }
 }

@@ -117,6 +117,8 @@ public class BookingController {
       String businessName,
       String businessAddress,
       int accentHue,
+      /** Categoría del negocio (barberia, unas…): la app ajusta sus palabras con esto. */
+      String categorySlug,
       UUID staffId,
       String staffName,
       UUID serviceId,
@@ -220,6 +222,7 @@ public class BookingController {
                   business.getName(),
                   business.getAddress(),
                   business.getAccentHue(),
+                  business.getCategorySlug(),
                   b.getStaffId(),
                   b.getStaffName(),
                   b.getServiceId(),

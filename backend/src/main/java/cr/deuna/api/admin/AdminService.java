@@ -189,6 +189,7 @@ public class AdminService {
   }
 
   public record NewBusiness(
+      String categorySlug,
       String name,
       String ownerName,
       String ownerEmail,
@@ -201,18 +202,29 @@ public class AdminService {
       double longitude) {}
 
   /**
-   * Da de alta una barbería: crea (o reutiliza) la cuenta del dueño, le envía el enlace para
-   * definir su contraseña y deja el negocio PENDIENTE hasta que DEUNA lo apruebe.
+   * Da de alta un negocio (barbería, salón de uñas…): crea (o reutiliza) la cuenta del dueño, le
+   * envía el enlace para definir su contraseña y deja el negocio PENDIENTE hasta que DEUNA lo
+   * apruebe.
    */
   @Transactional
   public Business createBusiness(NewBusiness input) {
+    Boolean activeCategory =
+        jdbc.sql("SELECT active FROM categories WHERE slug = :slug")
+            .param("slug", input.categorySlug())
+            .query(Boolean.class)
+            .optional()
+            .orElse(null);
+    if (activeCategory == null || !activeCategory) {
+      throw ApiException.badRequest(
+          "CATEGORY_NOT_AVAILABLE", "Esa categoría todavía no está disponible en DEUNA.");
+    }
     User owner =
         accounts.invite(
             input.ownerEmail(),
             input.ownerName(),
             Role.BUSINESS_OWNER,
             "Registramos " + input.name() + " en DEUNA. Entrá al panel para cargar servicios,"
-                + " barberos, horario y fotos; cuando esté listo lo publicamos.");
+                + " equipo, horario y fotos; cuando esté listo lo publicamos.");
     if (accounts.hasBusiness(owner.getId())) {
       throw ApiException.conflict(
           "OWNER_HAS_BUSINESS", "Ese dueño ya tiene un negocio registrado en DEUNA.");
@@ -220,7 +232,7 @@ public class AdminService {
     var business =
         new Business(
             owner.getId(),
-            "barberia",
+            input.categorySlug(),
             input.name(),
             input.address(),
             input.latitude(),

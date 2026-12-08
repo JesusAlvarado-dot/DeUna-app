@@ -33,10 +33,11 @@ import org.springframework.transaction.annotation.Transactional;
  * Lo que hace distinto reservar con DEUNA:
  *
  * <ul>
- *   <li><b>"De una"</b>: los espacios libres más próximos de todas las barberías cercanas para
- *       un tipo de servicio, listos para apartar en un toque.
- *   <li><b>Repetir mi último corte</b>: mismo negocio, servicio y barbero, en la fecha que toca
- *       según la frecuencia con que el cliente se corta.
+ *   <li><b>"De una"</b>: los espacios libres más próximos de todos los negocios cercanos de la
+ *       categoría del tipo de servicio (un corte en barberías, una manicura en salones de uñas),
+ *       listos para apartar en un toque.
+ *   <li><b>Repetir mi última cita</b>: mismo negocio, servicio y profesional, en la fecha que
+ *       toca según la frecuencia con que el cliente va.
  * </ul>
  */
 @Service
@@ -91,7 +92,15 @@ public class QuickBookingService {
         queries
             .search(
                 new SearchCriteria(
-                    lat, lng, radiusKm, null, "barberia", Sort.DISTANCE, null, null, null))
+                    lat,
+                    lng,
+                    radiusKm,
+                    null,
+                    kind.categorySlug(),
+                    Sort.DISTANCE,
+                    null,
+                    null,
+                    null))
             .stream()
             .limit(NEARBY_BUSINESSES)
             .toList();

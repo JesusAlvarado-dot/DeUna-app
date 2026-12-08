@@ -204,4 +204,43 @@ class ExperienceIntegrationTest {
     assertThat(types).filteredOn("REMINDER_DAY"::equals).hasSize(1);
     assertThat(types).filteredOn("REMINDER_SOON"::equals).hasSize(1);
   }
+
+  @Test
+  void deUnaBuscaSoloEnLaCategoriaDelTipoDeServicio() {
+    // Un salón de uñas y una barbería en el mismo lugar (Limón, lejos del resto de pruebas).
+    Shop salon = fixtures.nailSalon("Uñas De una", 9.9900, -83.0300);
+    Shop barber = fixtures.shop("Barbería junto al salón", 9.9901, -83.0300);
+
+    var manis = quick.soonest(9.9900, -83.0300, ServiceKind.MANICURA, 5);
+    assertThat(manis).isNotEmpty();
+    assertThat(manis).allMatch(s -> s.businessId().equals(salon.business().getId()));
+    assertThat(manis.getFirst().durationMinutes()).isEqualTo(60);
+
+    var cuts = quick.soonest(9.9900, -83.0300, ServiceKind.CORTE, 5);
+    assertThat(cuts).isNotEmpty();
+    assertThat(cuts).anyMatch(s -> s.businessId().equals(barber.business().getId()));
+    assertThat(cuts).noneMatch(s -> s.businessId().equals(salon.business().getId()));
+  }
+
+  @Test
+  void unSalonDeUnasNoPuedeUsarTiposDeBarberia() {
+    Shop salon = fixtures.nailSalon("Uñas Tipos", 9.80, -83.10);
+    UUID ownerId = salon.owner().getId();
+
+    var pedicura =
+        owner.createService(
+            ownerId,
+            new OwnerService.ServiceInput("Pedicura", null, 60, 9000, true, ServiceKind.PEDICURA));
+    assertThat(pedicura.getKind()).isEqualTo(ServiceKind.PEDICURA);
+    owner.createService(
+        ownerId, new OwnerService.ServiceInput("Retiro", null, 30, 3000, true, ServiceKind.OTRO));
+
+    try {
+      owner.createService(
+          ownerId, new OwnerService.ServiceInput("Fade", null, 30, 4000, true, ServiceKind.FADE));
+      org.junit.jupiter.api.Assertions.fail("Debía rechazar el tipo FADE en un salón de uñas");
+    } catch (cr.deuna.api.shared.ApiException e) {
+      assertThat(e.code()).isEqualTo("KIND_NOT_IN_CATEGORY");
+    }
+  }
 }

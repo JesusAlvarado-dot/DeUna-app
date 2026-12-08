@@ -51,6 +51,8 @@ public class AdminController {
   // ---------- Negocios ----------
 
   public record NewBusinessBody(
+      /** Categoría activa (barberia, unas…). Vacía = barbería, por compatibilidad. */
+      @Size(max = 40) String categorySlug,
       @NotBlank @Size(max = 120) String name,
       @NotBlank @Size(max = 120) String ownerName,
       @NotBlank @Email String ownerEmail,
@@ -73,6 +75,9 @@ public class AdminController {
     var business =
         admin.createBusiness(
             new AdminService.NewBusiness(
+                body.categorySlug() == null || body.categorySlug().isBlank()
+                    ? "barberia"
+                    : body.categorySlug(),
                 body.name(),
                 body.ownerName(),
                 body.ownerEmail(),

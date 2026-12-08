@@ -57,6 +57,24 @@ public class Fixtures {
         new User(email, passwordEncoder.encode("clave-segura-1"), "Persona Prueba", null, role, Instant.EPOCH));
   }
 
+  /** Salón de uñas abierto los lunes de 9:00 a 12:00, con una manicurista y una manicura de 60 min. */
+  public Shop nailSalon(String name, double lat, double lng) {
+    return tx.execute(
+        status -> {
+          User owner = user(Role.BUSINESS_OWNER);
+          Business business =
+              businesses.save(
+                  new Business(owner.getId(), "unas", name, "Dirección de prueba", lat, lng, 330, Instant.EPOCH));
+          hours.save(new BusinessHours(business.getId(), 1, 9 * 60, 12 * 60));
+          StaffMember manicurist =
+              staff.save(new StaffMember(business.getId(), "Manicurista Uno", null, null, 0, Instant.EPOCH));
+          var mani =
+              new ServiceOffering(business.getId(), "Manicura", null, 60, 7000, 0, Instant.EPOCH);
+          mani.setKind(ServiceKind.MANICURA);
+          return new Shop(owner, business, List.of(manicurist), services.save(mani));
+        });
+  }
+
   /** Barbería abierta los lunes de 9:00 a 12:00, con dos barberos y un corte de 30 min (₡4.000). */
   public Shop shop(String name, double lat, double lng) {
     return tx.execute(
