@@ -18,6 +18,6 @@ COPY frontend/ ./
 RUN flutter build web --release --no-web-resources-cdn
 
 # --- 2. Servir con Caddy ---
-FROM caddy:2.10.2-alpine
+FROM caddy:2.11.9-alpine
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/build/web /srv/web
