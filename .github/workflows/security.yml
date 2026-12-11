@@ -17,7 +17,7 @@ jobs:
     name: Secretos (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Todo el historial: un secreto borrado en un commit posterior sigue expuesto.
@@ -29,7 +29,7 @@ jobs:
     name: Caddy y Docker Compose
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Caddyfile válido (misma versión que la imagen web)
         run: >
           docker run --rm -e DEUNA_DOMAIN=deuna.example -e DEUNA_ACME_EMAIL=ops@deuna.example
